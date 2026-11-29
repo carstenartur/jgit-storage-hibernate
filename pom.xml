@@ -70,7 +70,7 @@
     <flyway.version>13.13.0</flyway.version>
     <jackson3-bom.version>3.3.0</jackson3-bom.version>
     <testcontainers.version>2.0.5</testcontainers.version>
-    <postgresql.version>42.7.14</postgresql.version>
+    <postgresql.version>42.7.15</postgresql.version>
     <oracle-jdbc.version>23.26.4.0.0</oracle-jdbc.version>
     <commons-codec.version>1.23.0</commons-codec.version>
     <jakarta.xml.bind.version>4.0.5</jakarta.xml.bind.version>
