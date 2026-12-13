@@ -26,6 +26,7 @@ INLINE_WRITE_PERMISSION = re.compile(
     r"^\s*permissions:\s*\{[^}\n]*\bwrite\b[^}\n]*\}\s*(?:#.*)?$",
     re.MULTILINE,
 )
+WORKFLOW_STEP = re.compile(r"(?ms)^      - .*?(?=^      - |^  [A-Za-z0-9_-]+:\s*$|\Z)")
 
 
 class CiBadgeWorkflowTest(unittest.TestCase):
@@ -97,6 +98,72 @@ class CiBadgeWorkflowTest(unittest.TestCase):
             with self.subTest(action=action):
                 step = pages.split(f"uses: actions/{action}@", 1)[1].split("\n      -", 1)[0]
                 self.assertIn(f"{input_name}: ${{{{ env.PAGES_ARTIFACT_NAME }}}}", step)
+
+
+class MavenCacheWorkflowTest(unittest.TestCase):
+    """Prevent partial parallel builds from replacing the shared dependency cache."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.workflows = {
+            path.name: path.read_text(encoding="utf-8")
+            for path in (ROOT / ".github/workflows").glob("*.yml")
+        }
+
+    def test_setup_java_never_writes_a_competing_dependency_cache(self) -> None:
+        for name, workflow in self.workflows.items():
+            for step in WORKFLOW_STEP.findall(workflow):
+                if "uses: actions/setup-java@" not in step:
+                    continue
+                if re.search(r"\bcache:\s*", step):
+                    with self.subTest(workflow=name):
+                        self.assertRegex(step, r"cache-read-only:\s*true\b")
+
+    def test_shared_cache_readers_preserve_dependencies_across_pom_updates(self) -> None:
+        readers = []
+        for name, workflow in self.workflows.items():
+            for step in WORKFLOW_STEP.findall(workflow):
+                if "uses: actions/cache/restore@" not in step or "jsh-maven-v1-" not in step:
+                    continue
+                readers.append((name, step))
+        self.assertTrue(readers, "No shared Maven dependency cache readers found")
+        for name, step in readers:
+            with self.subTest(workflow=name):
+                self.assertIn("hashFiles('**/pom.xml'", step)
+                self.assertIn("'**/.mvn/extensions.xml'", step)
+                self.assertIn("restore-keys: |\n            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-", step)
+                self.assertIn("!~/.m2/repository/io/github/carstenartur/**", step)
+                self.assertIn("!~/.m2/repository/**/*.lastUpdated", step)
+                self.assertNotIn("~/.m2/settings.xml", step)
+
+    def test_only_successful_main_verification_can_save_shared_dependencies(self) -> None:
+        writers = [
+            (name, step)
+            for name, workflow in self.workflows.items()
+            for step in WORKFLOW_STEP.findall(workflow)
+            if "uses: actions/cache/save@" in step and "~/.m2/repository" in step
+        ]
+        self.assertEqual(1, len(writers), "The dependency cache must have exactly one writer")
+        name, writer = writers[0]
+        self.assertEqual("maven.yml", name)
+        self.assertIn("success()", writer)
+        self.assertIn("github.event_name == 'push'", writer)
+        self.assertIn("github.ref == 'refs/heads/main'", writer)
+        self.assertIn("steps.maven-cache.outputs.cache-primary-key", writer)
+        build, contract = self.workflows[name].split("  public-repository-contract:\n", 1)
+        self.assertIn("needs: build", contract)
+        save_index = build.index(writer.rstrip())
+        for required_step in (
+            "mvn -B -q verify",
+            "Verify Oracle and SQL Server test evidence",
+            "Upload benchmark consumer relevance evidence",
+            "Remove local reactor outputs and failed downloads from cache",
+        ):
+            self.assertLess(build.index(required_step), save_index)
+        self.assertIn('"$HOME/.m2/repository/io/github/carstenartur"', build)
+        self.assertIn("-name '*.lastUpdated' -delete", build)
+        self.assertNotIn("-name '_remote.repositories'", build)
+        self.assertNotIn("uses: actions/cache/save@", contract)
 
 
 if __name__ == "__main__":

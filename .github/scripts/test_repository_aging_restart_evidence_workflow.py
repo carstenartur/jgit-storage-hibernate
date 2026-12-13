@@ -166,6 +166,7 @@ class RepositoryAgingRestartEvidenceWorkflowTest(unittest.TestCase):
             {
                 "actions/checkout",
                 "actions/setup-java",
+                "actions/cache/restore",
                 "actions/upload-artifact",
                 "actions/download-artifact",
             },
