@@ -41,6 +41,8 @@ jobs:
     name: PostgreSQL and SQL Server reverse-reflog index comparison
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    outputs:
+      artifact_id: ${{ steps.reflog_evidence.outputs.artifact-id }}
     services:
       postgres:
         image: postgres:17.10-alpine
@@ -154,10 +156,11 @@ jobs:
           grep -F 'SQL Server repository/ref-key/id index' target/reflog-performance/comparison.json
 
       - name: Upload reflog performance evidence
+        id: reflog_evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reflog-performance-results
+          name: reflog-performance-results-attempt-${{ github.run_attempt }}
           path: |
             target/reflog-performance/**
           if-no-files-found: error
@@ -194,7 +197,8 @@ jobs:
       - name: Download reflog benchmark evidence outside the worktree
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: reflog-performance-results
+          # Retain the producer's exact artifact even on a publisher-only rerun.
+          artifact-ids: ${{ needs.reflog-performance.outputs.artifact_id }}
           path: ${{ runner.temp }}/reflog-benchmark-artifact
 
       - name: Publish generated reflog benchmark pages
