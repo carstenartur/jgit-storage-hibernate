@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Java 21
+- JDK 25 or later for the source build and Java Analysis demo
 - Maven 3.9.0 or later
 
 ## Build and install the modules locally

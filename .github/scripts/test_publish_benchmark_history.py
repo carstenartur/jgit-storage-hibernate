@@ -258,5 +258,35 @@ class PublishBenchmarkHistoryTest(unittest.TestCase):
         self.assertIn("missing 'unit'", completed.stderr)
 
 
+class ReflogArtifactHandoffTest(unittest.TestCase):
+    def test_publisher_downloads_the_successful_producers_exact_artifact(self) -> None:
+        # Name deduplication can hide a later artifact before ID filtering.
+        # Unique attempt names retain both; the producer ID survives publisher-only reruns.
+        workflow = (SCRIPT.parent.parent / "workflows" / "reflog-performance.yml").read_text(
+            encoding="utf-8"
+        )
+        producer, publisher = workflow.split("  reflog-performance:\n", 1)[1].split(
+            "\n  publish-reflog-history:\n", 1
+        )
+        self.assertIn(
+            "artifact_id: ${{ steps.reflog_evidence.outputs.artifact-id }}", producer
+        )
+        upload = producer.split("      - name: Upload reflog performance evidence\n", 1)[1].split(
+            "\n      - name:", 1
+        )[0]
+        self.assertIn("id: reflog_evidence", upload)
+        self.assertIn("uses: actions/upload-artifact@", upload)
+        self.assertIn("name: reflog-performance-results-attempt-${{ github.run_attempt }}", upload)
+        self.assertIn("needs: reflog-performance", publisher)
+        download = publisher.split(
+            "      - name: Download reflog benchmark evidence outside the worktree\n", 1
+        )[1].split("\n      - name:", 1)[0]
+        self.assertIn(
+            "artifact-ids: ${{ needs.reflog-performance.outputs.artifact_id }}", download
+        )
+        self.assertNotIn("\n          name:", download)
+        self.assertNotIn("github.run_attempt", download)
+
+
 if __name__ == "__main__":
     unittest.main()

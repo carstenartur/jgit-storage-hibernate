@@ -9,6 +9,8 @@ Choose this module when architecture decisions must be reviewable, versioned and
 
 ## Dependency
 
+The current source version requires Java 25 through its Java Analysis dependency. See the [runtime matrix](../docs/consuming.md#java-runtime-and-build-requirements) for current and earlier release requirements. The dependency below follows the documented released version.
+
 ```xml
 <dependency>
   <groupId>io.github.carstenartur</groupId>

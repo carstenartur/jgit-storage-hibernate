@@ -26,7 +26,7 @@ database work. Endpoint wait gauges do not measure the duration of waits between
 snapshots. JFR adds observation overhead; use the separate raw JMH results in the
 same artifact for the existing elapsed-time and allocation baseline.
 
-To collect the diagnostic evidence locally, run with Java 21 or later and Docker:
+To collect the diagnostic evidence locally, run with JDK 25 or later and Docker:
 
 ```sh
 mvn -B -pl jgit-storage-hibernate-benchmarks -am test \

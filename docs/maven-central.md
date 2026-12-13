@@ -1,7 +1,7 @@
 # Publish a release to Maven Central
 
 Run Maven from the root of a release checkout with the same non-SNAPSHOT version
-in all modules. Use JDK 21 and Maven 3.9.x. The `maven-central` profile binds
+in all modules. Use JDK 25 and Maven 3.9.x. The `maven-central` profile binds
 the Maven GPG plugin to `verify` and the official Sonatype publishing plugin to
 `deploy`. Maven builds the full reactor and stages its artifacts except the
 `jgit-storage-hibernate-server` module. Deploy the standalone server using

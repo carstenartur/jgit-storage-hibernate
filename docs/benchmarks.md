@@ -139,7 +139,9 @@ Maven Failsafe runs `RepositoryBackendBenchmarkIT`. That JUnit integration test:
 5. asserts that all thirteen operations were recorded for all four configurations;
 6. writes the raw JMH JSON and text output.
 
-GitHub Actions does not declare or manage a PostgreSQL service. The workflow only sets up Java and invokes Maven. The same Maven profile is therefore executable from a normal checkout on any machine with Java 21, Maven and Docker.
+GitHub Actions does not declare or manage a PostgreSQL service. The workflow only sets up Java and invokes Maven. The same Maven profile is therefore executable from a normal checkout on any machine with JDK 25, Maven and Docker.
+
+Current-source benchmark builds use JDK 25 because their test harness includes Java Analysis and Architecture. Retained historical measurements keep their recorded Java version. The registered paired-publication, GC and reftable diagnostic protocols must be replayed from their original source refs with their declared JDK; their pinned Java 21 environments are not a qualification path for the current reactor. The standalone ranked-scroll reproducer also keeps its separately pinned JDK and dependencies.
 
 The profile is not active during ordinary `mvn verify`, so routine builds do not unexpectedly run a performance suite or start a container.
 

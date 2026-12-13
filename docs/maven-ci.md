@@ -15,13 +15,18 @@ the new versions and any missing artifacts normally.
 
 Only the `Maven verification` job in
 [`maven.yml`](../.github/workflows/maven.yml) saves this shared cache, after the
-full reactor tests, database evidence checks and report uploads succeed. Saving
-requires a successful `push` on `main`; PRs, benchmark matrices and publication
+full reactor installation, tests, database evidence checks and report uploads
+succeed. Saving requires a successful `push` on `main`; PRs, benchmark matrices and publication
 jobs only restore the cache. This prevents a fast partial build from reserving
 the cache key before the full verification finishes. The downstream
 `Public Maven repository contract` job can already restore the cache produced
-by that same `main` run. The saved repository includes the test providers used
-by verification; additional profiles and consumer builds may still need downloads.
+by that same `main` run. The job runs `mvn -B -q install` in one lifecycle
+invocation, which includes verification and runs the tests once. This also warms
+the install plugin and its dependencies for benchmark and consumer jobs that
+install the reactor. The parent POM pins `maven-install-plugin` to `3.1.4`, so
+the plugin version does not depend on the Maven installation. The saved
+repository includes the test providers and install plugin; additional profiles
+and consumer builds may still need downloads.
 
 Before saving, the final CI runner removes locally built artifacts under
 `io/github/carstenartur` and `*.lastUpdated` failure markers from its repository.

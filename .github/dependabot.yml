@@ -12,6 +12,8 @@ updates:
       jdt:
         patterns:
           - "org.eclipse.jdt:org.eclipse.jdt.core"
+          # JDT upgrades must include their managed Eclipse Platform dependencies.
+          - "org.eclipse.platform:*"
       hibernate:
         patterns:
           - "org.hibernate.orm:hibernate-core"

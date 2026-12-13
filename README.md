@@ -5,7 +5,8 @@
 [![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/carstenartur/jgit-storage-hibernate/gh-pages/badges/tests.json)](https://github.com/carstenartur/jgit-storage-hibernate/actions/workflows/maven.yml)
 [![JMH](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/carstenartur/jgit-storage-hibernate/gh-pages/badges/performance.json)](https://carstenartur.github.io/jgit-storage-hibernate/dev/bench/)
 [![JMH Workflow](https://github.com/carstenartur/jgit-storage-hibernate/actions/workflows/performance.yml/badge.svg)](https://github.com/carstenartur/jgit-storage-hibernate/actions/workflows/performance.yml)
-[![Java 21+](https://img.shields.io/badge/Java-21%2B-blue)](pom.xml)
+[![Storage Java 21+](https://img.shields.io/badge/Java-21%2B-blue)](docs/consuming.md#java-runtime-and-build-requirements)
+[![Analysis Java 25+](https://img.shields.io/badge/Analysis_Java-25%2B-blue)](docs/consuming.md#java-runtime-and-build-requirements)
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21210131.svg)](https://doi.org/10.5281/zenodo.21210131)
 
@@ -313,7 +314,9 @@ Core owns `git_packs`, `git_pack_chunks`, `git_repository_lifecycle`, `git_repos
 
 ## Verification
 
-Building from source requires JDK 21 or later and Maven 3.9.0 or later. Within the Maven 3.9 series, use 3.9.16.
+Building the current source tree requires JDK 25 or later and Maven 3.9.0 or later. Within the Maven 3.9 series, use 3.9.16.
+
+Core, Search, Security, Smart HTTP, the Spring Boot integration, Server and the Testcontainers helper retain Java 21 bytecode and runtime compatibility. The optional Java Analysis and Architecture modules require Java 25 because JDT Core 3.48 uses Java 25 class files. The benchmark harness also requires Java 25. Maven declares these module boundaries explicitly; see the [runtime and build requirements](docs/consuming.md#java-runtime-and-build-requirements). The existing audio-analyzer consumer contract runs Core and Search on Java 21, while Sandbox exercises Java Analysis on Java 25.
 
 `mvn verify` exercises H2 and HSQLDB, including file-backed restart and Search migration/query paths, plus PostgreSQL, Microsoft SQL Server and Oracle through Testcontainers when Docker is available. CI also checks JGit 7.5, 7.6, 7.7 and 7.8 compatibility, dependency changes, release consistency and repeatable JMH workloads. The existing performance workflow additionally runs the 1/16/128 MiB pack-capacity profile manually and weekly.
 
@@ -346,7 +349,7 @@ Building from source requires JDK 21 or later and Maven 3.9.0 or later. Within t
 - Git data is authoritative; semantic and search indexes are rebuildable.
 - Domain-specific workflows and application tables remain owned by consuming applications.
 - Security and Smart HTTP are explicit optional capabilities; Core never selects users, credentials, Servlet or an HTTP server transitively.
-- Java 21 is the baseline.
+- Java 21 is the runtime baseline for storage-facing modules. Java Analysis, Architecture and the benchmark harness require Java 25; building the source tree requires JDK 25.
 
 ## License
 

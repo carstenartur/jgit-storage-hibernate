@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
@@ -136,6 +137,32 @@ class MavenCacheWorkflowTest(unittest.TestCase):
                 self.assertIn("!~/.m2/repository/**/*.lastUpdated", step)
                 self.assertNotIn("~/.m2/settings.xml", step)
 
+    def test_writer_warms_the_install_phase_without_repeating_or_skipping_tests(self) -> None:
+        build = self.workflows["maven.yml"].split("  public-repository-contract:\n", 1)[0]
+        build_step = next(
+            step for step in WORKFLOW_STEP.findall(build)
+            if step.startswith("      - name: Build\n")
+        )
+        self.assertEqual(1, build_step.count("mvn -B -q install"))
+        self.assertNotIn("mvn -B -q verify", build_step)
+        for skip_option in ("-DskipTests", "-Dmaven.test.skip", "-DskipITs"):
+            self.assertNotIn(skip_option, build_step)
+
+        pom = ET.parse(ROOT / "pom.xml").getroot()
+        namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
+        install = pom.find(
+            "m:build/m:pluginManagement/m:plugins/"
+            "m:plugin[m:artifactId='maven-install-plugin']",
+            namespace,
+        )
+        self.assertIsNotNone(install, "Pin the install plugin independently of Maven's defaults")
+        version = install.findtext("m:version", default="", namespaces=namespace)
+        if version.startswith("${") and version.endswith("}"):
+            version = pom.findtext(
+                "m:properties/m:" + version[2:-1], default="", namespaces=namespace
+            )
+        self.assertRegex(version, r"^[0-9]+\.[0-9]+\.[0-9]+$")
+
     def test_only_successful_main_verification_can_save_shared_dependencies(self) -> None:
         writers = [
             (name, step)
@@ -154,11 +181,12 @@ class MavenCacheWorkflowTest(unittest.TestCase):
         self.assertIn("needs: build", contract)
         save_index = build.index(writer.rstrip())
         for required_step in (
-            "mvn -B -q verify",
+            "mvn -B -q install",
             "Verify Oracle and SQL Server test evidence",
             "Upload benchmark consumer relevance evidence",
             "Remove local reactor outputs and failed downloads from cache",
         ):
+            self.assertIn(required_step, build)
             self.assertLess(build.index(required_step), save_index)
         self.assertIn('"$HOME/.m2/repository/io/github/carstenartur"', build)
         self.assertIn("-name '*.lastUpdated' -delete", build)

@@ -17,6 +17,8 @@
   </description>
 
   <properties>
+    <!-- The public architecture API depends on the Java 25 analysis module. -->
+    <java.version>25</java.version>
     <jacoco.minimum.line>0.92</jacoco.minimum.line>
     <jacoco.minimum.branch>0.65</jacoco.minimum.branch>
   </properties>

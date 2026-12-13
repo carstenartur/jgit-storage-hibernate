@@ -35,7 +35,7 @@ visibility still followed the ordinary refresh schedule. Every topology replayed
 events after producer termination and drained its queue. The fixture does not justify changing
 the production topology or equating direct and eventual acknowledgement guarantees.
 
-Run one topology on a machine with Docker and Java 21 or later.
+Run one topology on a machine with Docker and JDK 25 or later.
 
 ```bash
 mvn -B -pl jgit-storage-hibernate-search -am test -Psearch-remote-outbox \

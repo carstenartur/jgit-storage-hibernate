@@ -58,6 +58,8 @@ baselines is retained in the
 
 Taxonomy and Sandbox run their consumer-owned contracts on Java 25; audio-analyzer uses Java 21. All three pinned consumers select the published 0.12.1 library modules. Their baseline runs keep those version selectors and their consumer-owned dependency management, while candidate runs substitute the isolated library build into the same pinned checkouts.
 
+The library candidate is built with JDK 25. Its Core and Search modules still emit Java 21 bytecode, so the audio-analyzer candidate remains a Java 21 runtime check. Java Analysis and Architecture emit Java 25 bytecode because JDT Core 3.48 requires Java 25; Sandbox already runs that candidate on Java 25. The benchmark harness also targets Java 25. These requirements are independent of the JDK used to build the complete library reactor.
+
 Both central Sandbox matrix legs provide Elasticsearch 8.19.12, matching the consumer's own CI, so its real Elasticsearch test runs alongside the Surefire and Failsafe contracts.
 
 Taxonomy's Hibernate Search projection belongs to the application and does not select the library's Search module. Its declared Smart HTTP dependency is part of the module compatibility check; the storage contract does not establish coverage of every Smart HTTP behavior or other optional library capability.
