@@ -56,7 +56,7 @@ JDT supplies the parsing and binding primitives needed to build this manually. T
 
 ## Dependency
 
-Java 21 is required. Configure the [anonymous release repository](../docs/consuming.md) before adding the dependency:
+The current source version requires Java 25 because JDT Core 3.48 uses Java 25 class files. The [runtime matrix](../docs/consuming.md#java-runtime-and-build-requirements) distinguishes current sources from earlier releases. Configure the [anonymous release repository](../docs/consuming.md) before adding the documented released dependency:
 
 ```xml
 <dependency>

@@ -209,7 +209,7 @@ failure/reconciliation requirements.
 
 ## Run locally
 
-With JDK 21 or newer, Maven and Docker available, run from the repository root. This example chooses the first CPU allowed by the current Linux environment for the constrained profile:
+With JDK 25 or newer, Maven and Docker available, run from the repository root. This example chooses the first CPU allowed by the current Linux environment for the constrained profile:
 
 ```bash
 mvn -B -pl jgit-storage-hibernate-benchmarks -am install -DskipTests

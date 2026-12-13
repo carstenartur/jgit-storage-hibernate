@@ -55,6 +55,8 @@
   </scm>
 
   <properties>
+    <!-- Build with JDK 25; storage-facing artifacts retain Java 21 bytecode. -->
+    <build.java.version>25</build.java.version>
     <java.version>21</java.version>
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -437,7 +439,8 @@
                   <message>Building jgit-storage-hibernate requires Maven 3.9.0 or later.</message>
                 </requireMavenVersion>
                 <requireJavaVersion>
-                  <version>[${java.version},)</version>
+                  <version>[${build.java.version},)</version>
+                  <message>Building jgit-storage-hibernate requires JDK 25 or later; runtime requirements are declared per module.</message>
                 </requireJavaVersion>
                 <dependencyConvergence />
                 <requireUpperBoundDeps />

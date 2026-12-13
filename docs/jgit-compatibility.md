@@ -15,7 +15,7 @@ The CI workflow `.github/workflows/jgit-compatibility.yml` verifies the full Mav
 | `7.8.0.202609011348-r` | Tested 7.8 release used by existing consumers. |
 | `7.8.1.202611041320-r` | Current primary version used by the parent POM. |
 
-Each version is tested on Java 21. Java 21 is the project baseline for the storage, search and optional Java/JDT analysis modules.
+The compatibility workflow runs the full reactor with JDK 25. Storage-facing artifacts still target Java 21; the optional Java/JDT Analysis and Architecture modules target Java 25. The audio-analyzer consumer contract separately exercises Core and Search on Java 21. See the [module runtime requirements](consuming.md#java-runtime-and-build-requirements).
 
 ## Maven guardrails
 

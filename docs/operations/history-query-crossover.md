@@ -161,7 +161,7 @@ The canonical smoke evidence already shows the expected mechanism: the on-demand
 
 ## Reproduce locally
 
-With Java 21, Maven and Docker available:
+With JDK 25, Maven and Docker available:
 
 ```bash
 mvn -B -pl jgit-storage-hibernate-benchmarks -am install -DskipTests

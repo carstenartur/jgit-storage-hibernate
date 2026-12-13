@@ -302,7 +302,7 @@ still read the database when its object cache is empty. A networked transaction
 also has to reach the server to commit. These lower bounds explain why batch and
 cache conditions belong with each measurement.
 
-To run the smoke suite locally from the repository root with Java 21 or newer:
+To run the smoke suite locally from the repository root with JDK 25 or newer:
 
 ```bash
 mvn -B -ntp -pl jgit-storage-hibernate-benchmarks -am test \

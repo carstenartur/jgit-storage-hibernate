@@ -12,6 +12,24 @@ Core provides database-backed JGit repositories. Security is optional and adds a
 
 The documented release line is **0.12.2**. It uses Java 21, JGit 7.8.1.202611041320-r, Hibernate ORM 7.4.14.Final and Hibernate Search 8.4.1.Final. Keep those versions aligned through the published BOM and tested deployment stack instead of overriding only one side of the stack.
 
+## Java runtime and build requirements
+
+The current source tree uses JDT Core 3.48, whose class files require Java 25. Building the Maven reactor requires JDK 25. Maven keeps the runtime requirements explicit per module:
+
+| Module | Minimum runtime / emitted bytecode |
+|---|---|
+| Core, Search, Security and Smart HTTP | Java 21 |
+| Spring Boot Autoconfigure and Starter | Java 21 |
+| Server and Testcontainers helper | Java 21 |
+| Java Analysis | Java 25 |
+| Architecture, which depends on Java Analysis | Java 25 |
+| Benchmark and integration-test harness | Java 25 |
+| Parent and BOM | Metadata only |
+
+The parent declares `build.java.version=25` independently of the default `java.version=21`. Java Analysis, Architecture and Benchmarks override `java.version` to 25, which controls their compiler release. Adding one of these modules to an application therefore requires a Java 25 runtime. Adding Core or Search does not introduce JDT or raise the application's Java 21 minimum.
+
+The server image uses JDK 25 to build and a Java 21 runtime to execute. The audio-analyzer compatibility contract continues to run its Core/Search candidate on Java 21; Sandbox runs its Java Analysis candidate on Java 25. Earlier published releases, including 0.12.2, retain their recorded Java 21 requirements. Use the requirements of the selected release when consuming those artifacts.
+
 ## Supported databases and operating model
 
 This is the canonical support matrix for the library artifacts. Where support starts with a specified version, use at least that release; in particular, Oracle requires 0.12.0 or newer. The versions below describe the tested stack; development-branch dependency updates can exercise newer versions.

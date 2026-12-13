@@ -18,6 +18,8 @@
   </description>
 
   <properties>
+    <!-- JDT Core 3.48 and its analysis runtime require Java 25. -->
+    <java.version>25</java.version>
     <!-- Match the Lucene runtime of Hibernate Search 8.4; do not rely on test transitives. -->
     <lucene.version>9.12.3</lucene.version>
     <jacoco.minimum.line>0.81</jacoco.minimum.line>

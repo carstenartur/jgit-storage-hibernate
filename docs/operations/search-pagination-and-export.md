@@ -185,7 +185,7 @@ adaptive buffering by default, while PostgreSQL uses the positive JDBC fetch
 size in the ORM cursor transaction.
 [SQL Server adaptive buffering](https://learn.microsoft.com/en-us/sql/connect/jdbc/using-adaptive-buffering)
 
-With Java 21+, Maven and Docker, run one cell locally:
+With JDK 25+, Maven and Docker, run one cell locally:
 
 ```bash
 evidence="$PWD/target/history-scroll"

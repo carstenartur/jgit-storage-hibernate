@@ -172,7 +172,7 @@ staged transfer latency, heap upper estimates, process CPU and a same-writer pha
 timeline. Heap estimates sum per-pool peaks that can occur at different times.
 Native counter snapshots bracket a publication; they do not time waits within it.
 
-With Docker and Java 21 or later, a single cell can also be collected directly:
+With Docker and JDK 25 or later, a single cell can also be collected directly:
 
 ```bash
 mvn -B -pl jgit-storage-hibernate-benchmarks -am install -DskipTests
