@@ -294,20 +294,26 @@
         <artifactId>testcontainers-oracle-free</artifactId>
         <version>${testcontainers.version}</version>
       </dependency>
+      <!-- Keep the managed Eclipse Platform dependencies aligned with JDT Core. -->
       <dependency>
         <groupId>org.eclipse.platform</groupId>
         <artifactId>org.eclipse.equinox.common</artifactId>
-        <version>3.21.0</version>
+        <version>3.21.100</version>
       </dependency>
       <dependency>
         <groupId>org.eclipse.platform</groupId>
         <artifactId>org.eclipse.core.runtime</artifactId>
-        <version>3.35.0</version>
+        <version>3.35.100</version>
       </dependency>
       <dependency>
         <groupId>org.eclipse.platform</groupId>
         <artifactId>org.eclipse.osgi</artifactId>
-        <version>3.24.300</version>
+        <version>3.25.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.eclipse.platform</groupId>
+        <artifactId>org.eclipse.equinox.preferences</artifactId>
+        <version>3.12.200</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
