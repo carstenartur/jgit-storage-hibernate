@@ -99,7 +99,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: ${{ (inputs.mode != 'publication-followup' && !(github.event_name == 'push' && github.ref == 'refs/heads/codex/performance-followup-20261108' && !github.event.deleted)) && 'maven' || '' }}
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        if: ${{ (inputs.mode != 'publication-followup' && !(github.event_name == 'push' && github.ref == 'refs/heads/codex/performance-followup-20261108' && !github.event.deleted)) }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Configure deterministic PostgreSQL RTT
         env:
           CONTROL_PORT: ${{ job.services.toxiproxy.ports[8474] }}

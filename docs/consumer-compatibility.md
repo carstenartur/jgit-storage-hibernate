@@ -68,9 +68,29 @@ The table describes what the **current pinned consumer POMs actually consume**. 
 
 ## Candidate provenance
 
-Remote snapshots are never used. Candidate artifacts come from `mvn install` of the same GitHub Actions checkout that triggered the compatibility workflow. Only the generated `io/github/carstenartur` Maven subtree is passed to downstream jobs; third-party dependencies continue to resolve normally.
+Remote snapshots are never used. Candidate artifacts come from `mvn install` of the same GitHub Actions checkout that triggered the compatibility workflow. Only the generated `io/github/carstenartur` Maven subtree is passed to downstream jobs.
 
-The consumer job sets `maven.repo.local` to a fresh directory containing that subtree. The consumer contract then verifies that its resolved dependency tree contains the exact candidate version.
+Both the library build and consumer jobs seed fresh isolated Maven repositories
+with cached third-party dependencies. The entire `io/github/carstenartur` subtree
+and failed-transfer markers (`*.lastUpdated`) are excluded from that copy. The
+consumer then receives the library subtree produced by the same workflow run.
+Its contract verifies that the resolved dependency tree contains the exact
+candidate version. A cached library JAR cannot fill a gap in that candidate.
+
+Candidate and baseline jobs have read-only cache access. They reuse existing
+Maven dependency and wrapper-distribution caches, then always restore the shared
+dependency cache populated after successful library verification. Even an exact
+match for an older cache key can contain an incomplete repository, so it must
+not suppress this shared restore. The shared cache supports reuse across POM
+changes; wrapper distributions remain in their separate cache. These jobs never
+publish cache entries. A missing cache is supported and Maven resolves missing
+dependencies normally.
+Before each consumer contract, `./mvnw --version` initializes the consumer's
+pinned Maven distribution, if that consumer provides a wrapper. This bootstrap
+has at most three attempts with 10- and 20-second delays to tolerate transient
+download failures. The consumer's actual build and tests run once, without
+automatic retries. Local Maven commands and consumer-owned contracts are
+unchanged.
 
 ## Version substitution safety
 

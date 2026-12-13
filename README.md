@@ -320,6 +320,8 @@ Core, Search, Security, Smart HTTP, the Spring Boot integration, Server and the 
 
 `mvn verify` exercises H2 and HSQLDB, including file-backed restart and Search migration/query paths, plus PostgreSQL, Microsoft SQL Server and Oracle through Testcontainers when Docker is available. CI also checks JGit 7.5, 7.6, 7.7 and 7.8 compatibility, dependency changes, release consistency and repeatable JMH workloads. The existing performance workflow additionally runs the 1/16/128 MiB pack-capacity profile manually and weekly.
 
+[Maven dependency reuse in CI](docs/maven-ci.md) explains the shared cache, fallback after POM changes, and local download retry settings.
+
 ## Documentation
 
 - [Standalone server image, compatibility and deployment](jgit-storage-hibernate-server/README.md)
