@@ -4,9 +4,12 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -258,34 +261,97 @@ class PublishBenchmarkHistoryTest(unittest.TestCase):
         self.assertIn("missing 'unit'", completed.stderr)
 
 
-class ReflogArtifactHandoffTest(unittest.TestCase):
+class BenchmarkArtifactHandoffTest(unittest.TestCase):
+    HANDOFFS = (
+        ("reflog-performance.yml", "reflog-performance", "publish-reflog-history",
+         "reflog_evidence", "Upload reflog performance evidence",
+         "Download reflog benchmark evidence outside the worktree", "reflog-performance-results"),
+        ("performance.yml", "jmh", "publish-history",
+         "jmh_evidence", "Upload JMH benchmark results",
+         "Download standard benchmark results outside the worktree", "jmh-backend-comparison-results"),
+        ("performance.yml", "jdbc-batching", "publish-history",
+         "jdbc_evidence", "Upload focused writer results",
+         "Download focused JDBC batch results outside the worktree", "jdbc-batch-comparison-results"),
+        ("search-performance.yml", "search-performance", "publish-search-history",
+         "search_evidence", "Upload Search performance evidence",
+         "Download Search benchmark evidence outside the worktree", "hibernate-search-performance-results"),
+        ("history-query-crossover.yml", "history-query-crossover", "publish-history-query-crossover",
+         "crossover_evidence", "Upload crossover evidence",
+         "Download crossover evidence outside the worktree", "history-query-crossover-results"),
+        ("search-runtime-performance.yml", "runtime-tuning", "publish-runtime-history",
+         "runtime_evidence", "Upload Search runtime evidence",
+         "Download runtime evidence outside the worktree", "${{ matrix.artifact }}"),
+        ("pack-storage-layout.yml", "postgresql", "production-decision",
+         "postgresql_evidence", "Upload raw PostgreSQL evidence",
+         "Download PostgreSQL evidence", "pack-storage-layout-postgresql-${{ env.PROFILE }}"),
+        ("pack-storage-layout.yml", "sqlserver", "production-decision",
+         "sqlserver_evidence", "Upload raw SQL Server evidence",
+         "Download SQL Server evidence", "pack-storage-layout-sqlserver-${{ env.PROFILE }}"),
+    )
+
+    @staticmethod
+    def _workflow(filename: str) -> str:
+        return (SCRIPT.parent.parent / "workflows" / filename).read_text(encoding="utf-8")
+
+    @staticmethod
+    def _job(workflow: str, job_id: str) -> str:
+        match = re.search(
+            rf"(?ms)^  {re.escape(job_id)}:\n(.*?)(?=^  [\w-]+:\n|\Z)", workflow
+        )
+        if match is None:
+            raise AssertionError(f"Missing workflow job {job_id}")
+        return match.group(1)
+
+    @staticmethod
+    def _step(job: str, name: str) -> str:
+        return job.split(f"      - name: {name}\n", 1)[1].split("\n      - ", 1)[0]
+
     def test_publisher_downloads_the_successful_producers_exact_artifact(self) -> None:
         # Name deduplication can hide a later artifact before ID filtering.
         # Unique attempt names retain both; the producer ID survives publisher-only reruns.
-        workflow = (SCRIPT.parent.parent / "workflows" / "reflog-performance.yml").read_text(
-            encoding="utf-8"
+        for filename, producer_id, publisher_id, upload_id, upload_name, download_name, artifact in self.HANDOFFS:
+            with self.subTest(workflow=filename, producer=producer_id):
+                workflow = self._workflow(filename)
+                producer = self._job(workflow, producer_id)
+                publisher = self._job(workflow, publisher_id)
+                self.assertIn(
+                    "artifact_id: ${{ steps." + upload_id + ".outputs.artifact-id }}", producer
+                )
+                upload = self._step(producer, upload_name)
+                self.assertIn(f"id: {upload_id}", upload)
+                self.assertIn("uses: actions/upload-artifact@", upload)
+                self.assertIn(f"name: {artifact}-attempt-" + "${{ github.run_attempt }}", upload)
+                needs = re.search(r"(?m)^    needs: (.+)$", publisher).group(1)
+                self.assertIn(producer_id, [item.strip() for item in needs.strip("[]").split(",")])
+                download = self._step(publisher, download_name)
+                self.assertIn(
+                    "artifact-ids: ${{ needs." + producer_id + ".outputs.artifact_id }}", download
+                )
+                self.assertNotIn("\n          name:", download)
+                self.assertNotIn("\n          pattern:", download)
+                self.assertNotIn("github.run_attempt", download)
+
+    def test_runtime_history_has_one_producer_on_main(self) -> None:
+        workflow = self._workflow("search-runtime-performance.yml")
+        publisher = self._job(workflow, "publish-runtime-history")
+        self.assertEqual(
+            "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+            re.search(r"(?m)^    if: (.+)$", publisher).group(1),
         )
-        producer, publisher = workflow.split("  reflog-performance:\n", 1)[1].split(
-            "\n  publish-reflog-history:\n", 1
-        )
-        self.assertIn(
-            "artifact_id: ${{ steps.reflog_evidence.outputs.artifact-id }}", producer
-        )
-        upload = producer.split("      - name: Upload reflog performance evidence\n", 1)[1].split(
-            "\n      - name:", 1
-        )[0]
-        self.assertIn("id: reflog_evidence", upload)
-        self.assertIn("uses: actions/upload-artifact@", upload)
-        self.assertIn("name: reflog-performance-results-attempt-${{ github.run_attempt }}", upload)
-        self.assertIn("needs: reflog-performance", publisher)
-        download = publisher.split(
-            "      - name: Download reflog benchmark evidence outside the worktree\n", 1
-        )[1].split("\n      - name:", 1)[0]
-        self.assertIn(
-            "artifact-ids: ${{ needs.reflog-performance.outputs.artifact_id }}", download
-        )
-        self.assertNotIn("\n          name:", download)
-        self.assertNotIn("github.run_attempt", download)
+        selector = self._job(workflow, "select-runtime-runs")
+        script = re.search(r"(?s)          python3 - <<'PY'\n(.*?)\n          PY", selector).group(1)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "outputs"
+            subprocess.run(
+                [sys.executable, "-c", textwrap.dedent(script)], check=True,
+                env={**os.environ, "GITHUB_EVENT_NAME": "push", "GITHUB_REF_NAME": "main",
+                     "GITHUB_OUTPUT": str(output), "RUNTIME_WORKLOAD": "100-50",
+                     "RUNTIME_RESOURCES": "host", "RUNTIME_MATRIX": "smoke"},
+                stdout=subprocess.PIPE, text=True,
+            )
+            matrix = json.loads(output.read_text(encoding="utf-8").removeprefix("matrix="))
+        self.assertEqual(1, len(matrix["include"]))
+        self.assertEqual("hibernate-search-runtime-results", matrix["include"][0]["artifact"])
 
 
 if __name__ == "__main__":

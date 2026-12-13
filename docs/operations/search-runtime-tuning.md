@@ -77,7 +77,7 @@ A push to `benchmark/search-runtime-full-196-*` can run the following hosted com
 | `10000-500` | `normal` | Smoke |
 | `10000-500` | `constrained` | Smoke |
 
-The 1,000-commit run covers all synchronization and refresh values, writer buffers and thread counts, and transaction batch sizes in the full settings matrix. The three 10,000-commit jobs use the same seven smoke scenarios so that burst size and resource profile can be compared separately. The workflow runs at most two jobs at once and stores each result as `hibernate-search-runtime-results-<workload>-<resources>-<settings>`.
+The 1,000-commit run covers all synchronization and refresh values, writer buffers and thread counts, and transaction batch sizes in the full settings matrix. The three 10,000-commit jobs use the same seven smoke scenarios so that burst size and resource profile can be compared separately. The workflow runs at most two jobs at once and stores each result as `hibernate-search-runtime-results-<workload>-<resources>-<settings>-attempt-<run_attempt>`.
 
 ## Reading the measurements
 

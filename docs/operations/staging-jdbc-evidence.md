@@ -9,7 +9,7 @@ the repository, clears the JGit DFS cache and reopens it to verify the SHA-256
 digest of the stored payload. PostgreSQL runs with `fsync`, synchronous commit
 and I/O timing enabled.
 
-The `jdbc-batch-comparison-results` artifact includes a `staging-jdbc/` directory:
+The `jdbc-batch-comparison-results-attempt-<run_attempt>` artifact includes a `staging-jdbc/` directory:
 
 - `phase-timeline.csv`: the start offset and duration of each staging reread and
   chunk JDBC batch. Offsets are relative to the first selected event in each sample.
