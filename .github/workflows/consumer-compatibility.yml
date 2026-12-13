@@ -45,6 +45,7 @@ jobs:
   prepare-candidate:
     name: Build isolated library candidate
     if: github.event_name != 'schedule' && (github.event_name != 'push' || !github.event.deleted)
+    cache-mode: read
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.contract.outputs.matrix }}
@@ -58,6 +59,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
+          cache-read-only: true
+
+      - name: Restore shared Maven dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Validate consumer descriptor and tooling
         id: contract
@@ -85,7 +99,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          candidate_repo="$GITHUB_WORKSPACE/target/consumer-candidate-m2"
+          candidate_repo="$(mktemp -d "${RUNNER_TEMP}/library-candidate-m2.XXXXXX")"
+          cache_repo="${MAVEN_DEPENDENCY_CACHE:-$HOME/.m2/repository}"
+          if [ -d "$cache_repo" ]; then
+            tar -C "$cache_repo" --exclude='./io/github/carstenartur' \
+              --exclude='*.lastUpdated' -cf - . | tar -C "$candidate_repo" -xf -
+          fi
+          test ! -e "$candidate_repo/io/github/carstenartur"
           mvn -B -ntp -DskipTests -Dmaven.repo.local="$candidate_repo" install
           test -d "$candidate_repo/io/github/carstenartur"
           mkdir -p target/consumer-candidate-artifact/io/github
@@ -101,6 +121,7 @@ jobs:
   candidate:
     name: Candidate — ${{ matrix.id }}
     if: github.event_name != 'schedule' && (github.event_name != 'push' || !github.event.deleted)
+    cache-mode: read
     needs: prepare-candidate
     strategy:
       fail-fast: false
@@ -149,6 +170,23 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.javaVersion }}
+          cache: maven
+          cache-read-only: true
+          cache-dependency-path: |
+            consumer/**/pom.xml
+            consumer/**/.mvn/extensions.xml
+            consumer/**/.mvn/wrapper/maven-wrapper.properties
+
+      - name: Restore shared Maven dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Download same-run candidate
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -189,10 +227,35 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          maven_repo="${RUNNER_TEMP}/consumer-m2/repository"
-          mkdir -p "$maven_repo"
-          cp -R "${RUNNER_TEMP}/candidate-repository/io" "$maven_repo/"
+          maven_repo="$(mktemp -d "${RUNNER_TEMP}/consumer-m2.XXXXXX")"
+          cache_repo="${MAVEN_DEPENDENCY_CACHE:-$HOME/.m2/repository}"
+          if [ -d "$cache_repo" ]; then
+            tar -C "$cache_repo" --exclude='./io/github/carstenartur' \
+              --exclude='*.lastUpdated' -cf - . | tar -C "$maven_repo" -xf -
+          fi
+          test ! -e "$maven_repo/io/github/carstenartur"
+          mkdir -p "$maven_repo/io/github"
+          cp -R "${RUNNER_TEMP}/candidate-repository/io/github/carstenartur" "$maven_repo/io/github/"
           echo "MAVEN_REPO=$maven_repo" >> "$GITHUB_ENV"
+
+      - name: Bootstrap pinned consumer Maven
+        working-directory: consumer
+        shell: bash
+        env:
+          MVNW_VERBOSE: 'true'
+        run: |
+          set -euo pipefail
+          if [ -x ./mvnw ]; then
+            for attempt in 1 2 3; do
+              if ./mvnw --version; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                exit 1
+              fi
+              sleep "$((attempt * 10))"
+            done
+          fi
 
       - name: Run consumer-owned candidate contract
         shell: bash
@@ -309,6 +372,36 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.javaVersion }}
           cache: maven
+          cache-read-only: true
+
+      - name: Restore shared Maven dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Bootstrap pinned consumer Maven
+        shell: bash
+        env:
+          MVNW_VERBOSE: 'true'
+        run: |
+          set -euo pipefail
+          if [ -x ./mvnw ]; then
+            for attempt in 1 2 3; do
+              if ./mvnw --version; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                exit 1
+              fi
+              sleep "$((attempt * 10))"
+            done
+          fi
 
       - name: Run consumer-owned baseline contract
         shell: bash

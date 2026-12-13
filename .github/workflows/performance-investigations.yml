@@ -130,7 +130,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Build benchmark module with Maven
         shell: bash
@@ -359,7 +369,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Validate repository-aging evidence converter
         run: |
@@ -434,7 +454,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Build benchmark module with Maven
         shell: bash
@@ -599,7 +629,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Build benchmark module with Maven
         shell: bash
@@ -661,7 +701,17 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ (matrix.cell == 'independent-16w-0ms-jdk25' || startsWith(matrix.cell, 'independent-4w-20ms-16m-')) && '25.0.5+8' || '21' }}
-          cache: maven
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Build unchanged library and benchmark harness
         run: |
@@ -724,7 +774,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21.0.13+9'
-          cache: maven
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Require exactly the declared library and workload changes
         shell: bash
@@ -799,7 +859,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21.0.13+9'
-          cache: maven
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Require the declared original dependencies and workload
         run: |
