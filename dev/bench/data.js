@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797204198346,
+  "lastUpdate": 1797204252307,
   "repoUrl": "https://github.com/carstenartur/jgit-storage-hibernate",
   "entries": {
     "Repository backend comparison": [
@@ -549688,7 +549688,7 @@ window.BENCHMARK_DATA = {
           "tree_id": "565db773a4ac1d549b1d76efc84f75c292f71683",
           "url": "https://github.com/carstenartur/jgit-storage-hibernate/commit/c49a3e68a00630355a2a1a26dc3d4f05aee09c49"
         },
-        "date": 1797203720667,
+        "date": 1797204252307,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
