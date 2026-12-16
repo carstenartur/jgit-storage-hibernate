@@ -64,9 +64,51 @@ class SearchRoutingPerformanceIT {
           + "purged_docs,routed_purge_and_refresh_ms,mass_rebuild_ms";
 
   @TempDir Path temporaryDirectory;
+  @Test
+  @EnabledIfSystemProperty(named = "search.routing.migration", matches = "seed|rebuild|rollback")
+  void rebuildAcrossVersions() throws Exception {
+    Path base = Path.of(System.getProperty("search.routing.fixture")).toAbsolutePath();
+    String stage = System.getProperty("search.routing.migration");
+    boolean seed = stage.equals("seed");
+    assertEquals(stage.equals("rebuild") ? 10 : 9, Version.LATEST.major);
+    if (seed) {
+      Files.createDirectory(base);
+    } else {
+      assertTrue(Files.isRegularFile(base.resolve("projection.mv.db")));
+    }
+    List<String> repositories = List.of("project/repository-0", "project/repository-1");
+    Path expected = base.resolve("expected.txt");
+    try (var source = provider(base, seed ? "create" : "validate", false, 1)) {
+      var factory = source.getSessionFactory();
+      if (seed) {
+        append(factory, Layout.UNIFORM, repositories, 0, 1000);
+      } else if (stage.equals("rebuild")) {
+        assertEquals(0, count(factory, null));
+        Search.mapping(factory).scope(GitCommitIndex.class).massIndexer().failFast(true).startAndWait();
+      }
+      assertEquals(1000, count(factory, null));
+      List<String> ids = new ArrayList<>();
+      try (var session = factory.openSession()) {
+        for (String repository : repositories) {
+          for (boolean path : new boolean[] {false, true}) {
+            ids.addAll(timeQuery(session, repository, path, false).hits());
+          }
+        }
+      }
+      assertEquals(80, ids.size());
+      if (seed) {
+        Files.write(expected, ids);
+      } else {
+        assertEquals(Files.readAllLines(expected), ids);
+      }
+    }
+    Files.writeString(base.resolve(stage + ".ok"), Version.LATEST + " documents=1000 checkedHits=80");
+  }
+
 
   @Test
   void comparePhysicalShards() throws Exception {
+    if (System.getProperty("search.routing.migration") != null) return;
     int documents = Integer.getInteger("search.routing.documents", 10_000);
     int manyRepositories = Integer.getInteger("search.routing.repositories", 100);
     int warmup = Integer.getInteger("search.routing.warmup", 80);
@@ -439,6 +481,19 @@ class SearchRoutingPerformanceIT {
     properties.setProperty(
         "os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
     properties.setProperty("lucene", Version.LATEST.toString());
+    if (Boolean.getBoolean("search.routing.probe")) {
+      try {
+        var field = org.apache.lucene.util.VectorUtil.class.getDeclaredField("IMPL");
+        field.setAccessible(true);
+        String impl = field.get(null).getClass().getName();
+        properties.setProperty("vector.impl", impl);
+        properties.setProperty("vector.module", Boolean.toString(
+            ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent()));
+        System.out.println("Lucene vector implementation: " + impl);
+      } catch (ReflectiveOperationException e) {
+        throw new IllegalStateException(e);
+      }
+    }
     properties.setProperty("jvm.heap.max.bytes", Long.toString(Runtime.getRuntime().maxMemory()));
     properties.setProperty(
         "jvm.available.processors", Integer.toString(Runtime.getRuntime().availableProcessors()));
