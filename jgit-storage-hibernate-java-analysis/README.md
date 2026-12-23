@@ -126,6 +126,8 @@ See the [change-audit and Java-usage use case](../docs/use-cases/change-audit-an
 
 ## Historical file-text search
 
+The [standalone class-search example](../examples/find-java-classes/README.md) runs against a tiny Git commit or an existing checkout. It prints each matching class with its Git path and declaration line.
+
 `JavaFileSearchIndex.build(documents)` builds one immutable, closeable generation of
 historical file documents. `JavaFileSearchQuery` combines literal text, field boosts,
 exact repository/module/file-type filters and an offset/limit. `JavaFileSearchHit`
