@@ -1,0 +1,56 @@
+# Lucene database storage for Hibernate Search
+
+Add `io.github.carstenartur:lucene-storage-hibernate-search` to an application using the Hibernate Search Lucene backend. The provider has no production dependency on JGit. This source tree targets Hibernate Search 8.4.2.Final and its default Lucene 9.12.3 backend. The adapter uses the low-level directory SPI. Recheck that SPI and the matching Lucene version when upgrading Hibernate Search.
+
+## Configure an existing JGit history index
+
+Use a second Hibernate ORM session factory for Lucene storage. It can share the application data source. Start this factory first with Hibernate Search disabled. Hibernate Search needs the directories while the application's session factory is still booting. Supplying the application factory itself would create a circular dependency.
+
+```java
+import io.github.carstenartur.lucene.hibernate.HibernateDirectory;
+import io.github.carstenartur.lucene.hibernate.search.HibernateDirectoryProvider;
+import java.util.Properties;
+import org.hibernate.cfg.Configuration;
+import io.github.carstenartur.jgit.storage.hibernate.config.HibernateSessionFactoryProvider;
+import io.github.carstenartur.jgit.storage.hibernate.search.SearchEntities;
+import io.github.carstenartur.jgit.storage.hibernate.search.service.CommitHistoryQuery;
+import io.github.carstenartur.jgit.storage.hibernate.search.service.GitHistorySearchService;
+
+// Use a pre-provisioned storage schema here. TestStorage uses "create" on a fresh test database.
+Properties directorySettings = new Properties();
+directorySettings.put("hibernate.connection.datasource", indexSource);
+directorySettings.put("hibernate.search.enabled", "false");
+directorySettings.put("hibernate.hbm2ddl.auto", "validate");
+Configuration directoryConfig = new Configuration().addProperties(directorySettings);
+HibernateDirectory.mappedClasses().forEach(directoryConfig::addAnnotatedClass);
+
+try (var indexes = directoryConfig.buildSessionFactory()) {
+  // settings contains the existing ORM connection and schema configuration.
+  settings.put("hibernate.search.backend.type", "lucene");
+  settings.put("hibernate.search.backend.directory.type",
+      new HibernateDirectoryProvider(indexes, "history-production"));
+  settings.put("hibernate.search.indexing.plan.synchronization.strategy", "sync");
+
+  try (var orm = new HibernateSessionFactoryProvider(settings, SearchEntities.annotatedClasses())) {
+    var service = new GitHistorySearchService(orm.getSessionFactory());
+    var query = CommitHistoryQuery.forRepository("history").matchingText("orchard").build();
+    var hits = service.findChanges(query);
+  }
+}
+```
+
+[GitDirectorySearchTest](src/test/java/io/github/carstenartur/lucene/hibernate/search/GitDirectorySearchTest.java) creates a Git commit through JGit, indexes the changed file, verifies isolation with a separate application namespace and searches again after recreating both Hibernate ORM session factories. Both storage layers use one H2 data source. To run just the adapter tests from the project root with JDK 25 and Maven 3.9 or later, use
+
+```sh
+mvn -pl lucene-storage-hibernate-search -am test \
+  -Dtest=GitDirectorySearchTest,HibernateDirectoryProviderTest \
+  -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+## Operating boundaries
+
+- Configure a stable application namespace per backend. The driver receives a fixed-length digest of the application namespace, exact index name and optional shard ID. Use `provider.namespace(indexName, shardId)` to identify a directory during maintenance.
+- Leave `directory.locking.strategy` unset. Each index shard requires a single active writer. Database persistence alone does not coordinate Hibernate Search writers or propagate refresh events between instances.
+- Close the application factory first, then the directory factory, then the data source. Allow independent, non-enlisted connections for indexing. In a Jakarta EE container use a non-JTA data source for the directory. A dedicated pool can avoid starvation when transactions wait for synchronous indexing.
+- The example requests synchronous visibility. ORM and Lucene still commit separately. Plan recovery from the authoritative data after failures.
+- Switching from a filesystem index creates an empty database index. Stop concurrent indexing, apply the [JGit Search migrations](../jgit-storage-hibernate-search/README.md), rebuild the projection from Git with `CommitProjectionRebuilder` and verify counts before serving traffic. Repeat this for incompatible schema, namespace or shard-layout changes. The existing local-filesystem legacy-ID check does not migrate database indexes.

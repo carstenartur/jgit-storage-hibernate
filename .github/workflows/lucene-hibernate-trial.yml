@@ -1,0 +1,68 @@
+name: Lucene Hibernate verification
+on:
+  push:
+    branches: [feature/lucene-database-directory]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_PASSWORD: localtest
+          POSTGRES_DB: lucene
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 5s --health-retries 10
+    env:
+      LUCENE_JDBC_URL: jdbc:postgresql://localhost:5432/lucene
+      LUCENE_JDBC_USER: postgres
+      LUCENE_JDBC_PASSWORD: localtest
+      LUCENE_PG_URL: jdbc:postgresql://localhost:5432/lucene
+      LUCENE_PG_USER: postgres
+      LUCENE_PG_PASSWORD: localtest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: {distribution: temurin, java-version: '25'}
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Verify directory, Search and JGit restart
+        run: |
+          mvn -B -ntp -pl lucene-storage-hibernate-search,lucene-storage-hibernate-benchmarks -am \
+            -Dtest=DirectoryContractTest,DatabaseDirectoryTest,HibernateDirectoryProviderTest,GitDirectorySearchTest \
+            -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true package > "$RUNNER_TEMP/maven.log" 2>&1 || {
+              grep -E 'ERROR|Caused by:|Failures:|WARNING.*\.java' "$RUNNER_TEMP/maven.log" | tail -120
+              tail -35 "$RUNNER_TEMP/maven.log"
+              exit 1
+            }
+          grep -E 'Tests run:|WARNING.*\.java|BUILD SUCCESS' "$RUNNER_TEMP/maven.log"
+      - name: Compare identical workloads
+        run: |
+          java -jar lucene-storage-hibernate-benchmarks/target/benchmarks.jar \
+            -foe true -t 1 -f 1 -wi 1 -i 2 -w 250ms -r 300ms -p documents=1024 \
+            -p backend=H2,POSTGRES,MMAP,NIO,HEAP > "$RUNNER_TEMP/jmh.log" 2>&1 || {
+              tail -75 "$RUNNER_TEMP/jmh.log"
+              exit 1
+            }
+          tail -24 "$RUNNER_TEMP/jmh.log"
+      - name: Check standalone directory with Lucene 10
+        run: |
+          mvn -B -ntp -pl lucene-storage-hibernate -Dlucene.version=10.4.0 clean test > "$RUNNER_TEMP/lucene10.log" 2>&1 || {
+            tail -85 "$RUNNER_TEMP/lucene10.log"
+            exit 1
+          }
+          grep -E 'Tests run:|BUILD SUCCESS' "$RUNNER_TEMP/lucene10.log"

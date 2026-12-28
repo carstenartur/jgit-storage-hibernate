@@ -1,0 +1,102 @@
+/*
+ * Copyright (C) 2026, Carsten Hammer and contributors.
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+package io.github.carstenartur.lucene.hibernate;
+
+import java.io.EOFException;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.apache.lucene.store.AlreadyClosedException;
+import org.apache.lucene.store.BufferedIndexInput;
+import org.apache.lucene.store.IndexInput;
+
+/** One durable pin per root input. Lucene may abandon clones without calling close on them. */
+final class DatabaseInput extends BufferedIndexInput {
+  private final HibernateStore store;
+  private final IndexFile file;
+  private final BlockCache cache;
+  private final long start;
+  private final long size;
+  private final AtomicBoolean released;
+  private boolean owner;
+  private long current = -1;
+  private byte[] data;
+
+  DatabaseInput(String description, HibernateStore store, IndexFile file, BlockCache cache) {
+    this(description, store, file, cache, 0, file.fileSize, new AtomicBoolean());
+    owner = true;
+  }
+
+  private DatabaseInput(String description, HibernateStore store, IndexFile file, BlockCache cache,
+      long start, long size, AtomicBoolean released) {
+    super(description, Math.min(4096, file.blockSize));
+    this.store = store;
+    this.file = file;
+    this.cache = cache;
+    this.start = start;
+    this.size = size;
+    this.released = released;
+  }
+
+  @Override
+  public long length() {
+    return size;
+  }
+
+  @Override
+  protected void readInternal(ByteBuffer target) throws IOException {
+    if (released.get()) {
+      throw new AlreadyClosedException("Input closed");
+    }
+    long position = getFilePointer();
+    if (target.remaining() > size - position) {
+      throw new EOFException(toString());
+    }
+    long absolute = start + position;
+    while (target.hasRemaining()) {
+      long number = absolute / file.blockSize;
+      int offset = (int) (absolute % file.blockSize);
+      if (number != current) {
+        data = cache.load(store, file, number, current >= 0 && current + 1 == number);
+        current = number;
+      }
+      int count = Math.min(target.remaining(), data.length - offset);
+      target.put(data, offset, count);
+      absolute += count;
+    }
+  }
+
+  @Override
+  protected void seekInternal(long position) throws IOException {
+    if (position < 0 || position > size) {
+      throw new EOFException("Invalid seek " + position + " in " + this);
+    }
+  }
+
+  @Override
+  public DatabaseInput clone() {
+    DatabaseInput copy = (DatabaseInput) super.clone();
+    copy.owner = false;
+    return copy;
+  }
+
+  @Override
+  public IndexInput slice(String description, long offset, long length) {
+    if (offset < 0 || length < 0 || length > size - offset) {
+      throw new IllegalArgumentException("Invalid slice in " + this);
+    }
+    return new DatabaseInput(getFullSliceDescription(description), store, file, cache,
+        start + offset, length, released);
+  }
+
+  @Override
+  public void close() throws IOException {
+    if (owner && released.compareAndSet(false, true)) {
+      store.release(file.fileId);
+    }
+    data = null;
+    current = -1;
+  }
+}
