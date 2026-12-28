@@ -1,5 +1,7 @@
 package io.github.carstenartur.lucene.hibernate;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import java.io.PrintWriter;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -18,13 +20,14 @@ import org.hibernate.SessionFactory;
 import org.hibernate.cfg.AvailableSettings;
 import org.hibernate.cfg.Configuration;
 
-/** Unpooled test source. Each acquisition opens a separate JDBC session, even on the same thread. */
-final class TestDatabase implements DataSource {
+/** Counts application connection requests. Bound physical connections on external databases. */
+final class TestDatabase implements DataSource, AutoCloseable {
 
     private final String label;
     private final String url;
     private final String user;
     private final String password;
+    private final HikariDataSource pool;
     private final AtomicInteger connections = new AtomicInteger();
     private final AtomicBoolean failOnce = new AtomicBoolean();
 
@@ -33,6 +36,25 @@ final class TestDatabase implements DataSource {
         this.url = url;
         this.user = user;
         this.password = password;
+        if ("external".equals(label)) {
+            HikariConfig config = new HikariConfig();
+            config.setJdbcUrl(url);
+            config.setUsername(user);
+            config.setPassword(password);
+            config.setMinimumIdle(1);
+            config.setMaximumPoolSize(6);
+            pool = new HikariDataSource(config);
+        } else {
+            pool = null;
+        }
+    }
+
+    @Override
+    public void close() {
+        // JUnit closes AutoCloseable arguments after each parameterized invocation.
+        if (pool != null) {
+            pool.close();
+        }
     }
 
     static TestDatabase h2() {
@@ -104,6 +126,9 @@ final class TestDatabase implements DataSource {
             throw new java.sql.SQLTransientConnectionException("Injected test connection failure", "08001");
         }
         connections.incrementAndGet();
+        if (pool != null && user.equals(username) && password.equals(secret)) {
+            return pool.getConnection();
+        }
         return DriverManager.getConnection(url, username, secret);
     }
 

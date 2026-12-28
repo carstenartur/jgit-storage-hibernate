@@ -33,7 +33,7 @@ class IndexBlock {
   @OnDelete(action = OnDeleteAction.CASCADE)
   IndexFile file;
 
-  @Column(name = "payload", nullable = false)
+  @Column(name = "payload", length = HibernateDirectory.MAX_BLOCK_SIZE, nullable = false)
   @JdbcTypeCode(SqlTypes.LONG32VARBINARY)
   byte[] payload;
 

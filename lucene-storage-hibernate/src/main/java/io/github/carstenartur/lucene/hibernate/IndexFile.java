@@ -43,7 +43,7 @@ class IndexFile {
   int pins;
 
   @JdbcTypeCode(SqlTypes.LONG32VARBINARY)
-  @Column(name = "inline_data")
+  @Column(name = "inline_data", length = HibernateDirectory.MAX_BLOCK_SIZE)
   byte[] inlineData;
 
   protected IndexFile() {}

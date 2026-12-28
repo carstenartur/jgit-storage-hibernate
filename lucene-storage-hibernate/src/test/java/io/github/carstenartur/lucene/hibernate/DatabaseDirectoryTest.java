@@ -360,6 +360,23 @@ final class DatabaseDirectoryTest {
         }
     }
 
+    @ParameterizedTest
+    @MethodSource("databases")
+    void generatedSchemaStoresLargestInlineAndChunkedPayloads(TestDatabase database) throws Exception {
+        int maximum = HibernateDirectory.MAX_BLOCK_SIZE;
+        String index = namespace();
+        try (SessionFactory sessions = database.openFactory();
+                Directory writer = new HibernateDirectory(sessions, index, maximum, 0);
+                Directory reader = new HibernateDirectory(sessions, index, BLOCK, 0)) {
+            for (int length : new int[] {maximum, maximum + 1}) {
+                byte[] source = randomBytes(length, 1);
+                write(writer, FILE, source);
+                assertArrayEquals(source, read(reader, FILE));
+                writer.deleteFile(FILE);
+            }
+        }
+    }
+
     private static int readConnections(TestDatabase db, Directory directory, byte[] bytes, int offset)
             throws IOException {
         // Count only the actual read, excluding metadata lookup, pinning and release.

@@ -7,7 +7,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     services:
       postgres:
         image: postgres:17
@@ -16,6 +16,35 @@ jobs:
           POSTGRES_PASSWORD: localtest
           POSTGRES_DB: lucene
         options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 5s --health-retries 10
+      mariadb:
+        image: mariadb:11.4
+        ports: ['3307:3306']
+        env:
+          MARIADB_DATABASE: lucene
+          MARIADB_ROOT_PASSWORD: localtest
+        options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 15
+      mysql:
+        image: mysql:8.4
+        ports: ['3308:3306']
+        env:
+          MYSQL_DATABASE: lucene
+          MYSQL_ROOT_PASSWORD: localtest
+        options: --health-cmd "mysqladmin ping -h localhost -plocaltest" --health-interval 5s --health-timeout 5s --health-retries 15
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-CU20-ubuntu-22.04
+        ports: ['1433:1433']
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Lucene-Temp!456
+          MSSQL_MEMORY_LIMIT_MB: 2048
+      oracle:
+        image: gvenzl/oracle-free:23.26.3-slim-faststart
+        ports: ['1521:1521']
+        env:
+          ORACLE_PASSWORD: LocalTest12345
+          APP_USER: lucene
+          APP_USER_PASSWORD: TestLucene123
+        options: --health-cmd healthcheck.sh --health-interval 10s --health-timeout 8s --health-retries 20
     env:
       LUCENE_JDBC_URL: jdbc:postgresql://localhost:5432/lucene
       LUCENE_JDBC_USER: postgres
@@ -53,6 +82,17 @@ jobs:
           python3 .github/scripts/verify-module-boundaries.py
           python3 .github/scripts/test_verify_module_boundaries.py
           python3 .github/scripts/verify-bom-contract.py --report target/bom-report.json
+      - name: Run both JGit scenarios on a read-only root filesystem
+        run: |
+          cd lucene-storage-hibernate-search
+          mvn -B -ntp -q org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath \
+              -Dmdep.outputFile=target/test-classpath -DincludeScope=test
+          docker run --rm --read-only --network=none --user 65534:65534 \
+            -v "$JAVA_HOME:/jdk:ro" -v "$HOME/.m2/repository:$HOME/.m2/repository:ro" \
+            -v "$PWD/target:/target:ro" -w / ubuntu:24.04 /jdk/bin/java \
+            -XX:-UsePerfData -Duser.home=/ -Djava.io.tmpdir=/tmp \
+            -cp "/target/classes:/target/test-classes:$(cat target/test-classpath)" \
+            io.github.carstenartur.lucene.hibernate.search.GitDirectorySearchTest
       - name: Verify the two storage modules on Lucene 9 and Hibernate Search
         run: |
           mvn -B -ntp -pl lucene-storage-hibernate,lucene-storage-hibernate-search -fae verify > "$RUNNER_TEMP/verify.log" 2>&1 || {
@@ -78,3 +118,25 @@ jobs:
             exit 1
           }
           grep -E 'Tests run:|BUILD SUCCESS' "$RUNNER_TEMP/next.log"
+      - name: Test disposable vendor databases with the same suite
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          verify_directory() {
+            local log="$RUNNER_TEMP/$1.log"
+            echo "Testing $1"
+            LUCENE_JDBC_URL="$2" LUCENE_JDBC_USER="$3" LUCENE_JDBC_PASSWORD="$4" \
+              mvn -B -ntp -pl lucene-storage-hibernate -Plucene-external \
+                -Dtest=DatabaseDirectoryTest,DirectoryRecoveryTest -Dlucene.test.externalOnly=true \
+                test > "$log" 2>&1 || {
+                  status=1
+                  grep -E 'ERROR|Caused by:|Exception executing DDL' "$log" | tail -50 || true
+                  tail -15 "$log"
+                }
+            grep -E 'Tests run:|BUILD SUCCESS|BUILD FAILURE' "$log" || true
+          }
+          verify_directory MariaDB 'jdbc:mariadb://localhost:3307/lucene' root localtest
+          verify_directory MySQL 'jdbc:mysql://localhost:3308/lucene?allowPublicKeyRetrieval=true&sslMode=DISABLED' root localtest
+          verify_directory SQLServer 'jdbc:sqlserver://localhost:1433;databaseName=tempdb;encrypt=true;trustServerCertificate=true' sa 'Lucene-Temp!456'
+          verify_directory Oracle 'jdbc:oracle:thin:@//localhost:1521/FREEPDB1' lucene TestLucene123
+          exit "$status"

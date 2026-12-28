@@ -28,6 +28,9 @@ import org.hibernate.SessionFactory;
  * The database must provide durable commits and at least read-committed isolation.
  */
 public final class HibernateDirectory extends Directory {
+  /** Maximum length of a binary payload, also used to size generated database columns. */
+  public static final int MAX_BLOCK_SIZE = 1 << 20;
+
   private final HibernateStore store;
   private final int blockSize;
   private final BlockCache cache;
@@ -54,7 +57,7 @@ public final class HibernateDirectory extends Directory {
   public HibernateDirectory(SessionFactory factory, String namespace, int blockSize, long cacheBytes)
       throws IOException {
     Objects.requireNonNull(factory, "factory");
-    if (namespace.isBlank() || blockSize < 512 || blockSize > (1 << 20) || cacheBytes < 0) {
+    if (namespace.isBlank() || blockSize < 512 || blockSize > MAX_BLOCK_SIZE || cacheBytes < 0) {
       throw new IllegalArgumentException("Invalid namespace, block size or cache capacity");
     }
     for (Class<?> mapping : mappedClasses()) {
