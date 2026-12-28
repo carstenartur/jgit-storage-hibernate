@@ -77,6 +77,35 @@ If a node terminates abruptly, a durable lock, staged output or stale reader pin
 2. Inspect `directory.writerLockOwner()`. If empty, call `directory.purgeOrphans()`. If the owner has been independently confirmed dead, call `directory.recoverAbandonedWriter(expectedOwner)` with that exact token. Recovery refuses a changed owner. A token alone cannot establish that the writer is dead.
 3. Reopen the last committed index and check it with Lucene `CheckIndex`. Opening a writer handles Lucene's own unreferenced published files. Rebuild derived search data from Git if needed.
 
+## Verification results
+
+[Run 52322752981](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52322752981)
+tested [58ca863](https://github.com/carstenartur/jgit-storage-hibernate/commit/58ca8630479b6355bc8874c9fd936ce27350b4cd)
+using Hibernate ORM 7.4.18.Final, Hibernate Search 8.4.2.Final and JDK 25.
+The counts include parameterized invocations across database and Lucene versions.
+
+| Scope | Lucene 9.12.3 | Lucene 10.4.0 |
+| --- | ---: | ---: |
+| Lucene directory contract on H2 | 51 passed, 2 filesystem-only skips | 55 passed, 2 filesystem-only skips |
+| Storage and recovery on H2, HSQLDB and PostgreSQL 17 | 15 per database | 15 per database |
+| Search adapter and JGit on H2 | 5 passed | 5 passed with the incubating backend |
+| Storage and recovery on MariaDB 11.4, MySQL 8.4, SQL Server 2022 CU20 and Oracle Free 23.26.3 | 15 per database | Unverified |
+
+Both JGit scenarios also ran in a non-root container with a read-only root filesystem,
+read-only dependency mounts and networking disabled. H2 was in memory. One scenario
+shared a single factory between JGit Core and Lucene. The second reopened the database
+after shutting down both ORM factories and verified Hibernate Search results. This
+checks the absence of a writable local index requirement. It does not simulate loss
+of the database host.
+
+The database suite covers simultaneous lock attempts, recovery with a stale token,
+failed batch writes, failed publication, read retry, pinning across name reuse,
+Unicode names, 1 MiB inline and chunked payloads, and reader refresh. It also checks
+that ten repeated term and vector searches on a warm reader borrow no further
+connections and that 17 sequential blocks can be fetched in three requests with an
+eight-block cache. The smoke benchmark results and limitations are in the
+[JMH report](../lucene-storage-hibernate-benchmarks/README.md).
+
 ## Verification
 
 Build with Maven 3.9+ and JDK 25. The runtime bytecode targets Java 21.
@@ -92,5 +121,9 @@ For external databases use only a **disposable, empty test schema**. The tests i
 mvn -B -ntp -pl lucene-storage-hibernate -Plucene-external \
   -Dtest=DatabaseDirectoryTest,DirectoryRecoveryTest -Dlucene.test.externalOnly=true test
 ```
+
+The external test source uses a six-connection Hikari pool. The fault injector and
+connection counter wrap that pool, so connection counts refer to requests from
+Hibernate. The application still controls its own pool.
 
 The embedded tests use H2 and HSQLDB. [Benchmarks](../lucene-storage-hibernate-benchmarks/README.md) compare query results, reader opening and whole-batch commits against Lucene's heap and filesystem implementations. Measure your own index size and database latency before deployment.

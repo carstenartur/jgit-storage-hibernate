@@ -47,6 +47,21 @@ mvn -pl lucene-storage-hibernate-search -am test \
   -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+## Compatibility check
+
+The default backend and the incubating Lucene 10.4.0 backend run against
+separate scratch indexes. Use the same version for Lucene Core, its test
+framework and the corresponding Hibernate Search backend. The test verifies
+the directory contract and the JGit use cases on a fresh database. It does
+not certify a rolling upgrade between Lucene major versions.
+
+```sh
+mvn -B -ntp -pl lucene-storage-hibernate-search -am clean test \
+  -Dhibernate-search.lucene-backend-artifact=hibernate-search-backend-lucene-next \
+  -Dlucene.version=10.4.0 -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dtest=DirectoryContractTest,DatabaseDirectoryTest,DirectoryRecoveryTest,HibernateDirectoryProviderTest,GitDirectorySearchTest
+```
+
 ## Operating boundaries
 
 - Configure a stable application namespace per backend. The driver receives a fixed-length digest of the application namespace, exact index name and optional shard ID. Use `provider.namespace(indexName, shardId)` to identify a directory during maintenance.
