@@ -77,6 +77,7 @@ public class JgitStorageHibernateAutoConfiguration {
     // The type dependency preserves ordering even when an application supplies the schema manager
     // under a custom bean name. initialize() is idempotent for the default implementation.
     schemaManager.initialize();
+    schemaManager.initializeDirectory();
 
     Properties hibernate = new Properties();
     hibernate.put("hibernate.connection.datasource", dataSource);

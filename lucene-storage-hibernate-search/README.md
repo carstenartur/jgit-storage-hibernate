@@ -31,8 +31,12 @@ the first automatic directory migration, existing commit projections without
 a directory migration history require an explicit choice. To migrate, stop
 writers, unset the old directory settings, set `database-directory=true`,
 rebuild from Git and verify counts before restoring traffic. The starter
-does not copy or delete the old files. When provisioning externally, make
-the same checks before switching. For manual Hibernate Search bootstrap,
+does not copy or delete the old files. When switching back to the filesystem,
+select a fresh path and rebuild. Old files may be stale even if SQL queries
+still return results. With repository routing enabled, run the mass indexer
+offline with the target layout before startup. The routing checks run before
+the server can accept requests. When provisioning externally, make the same
+checks before switching. For manual Hibernate Search bootstrap,
 the two-argument provider uses 64 MiB. A third argument of `0L` disables the cache.
 
 ## Configure an existing JGit history index

@@ -88,6 +88,9 @@ class DatabaseSearchConfigurationTest {
       assertEquals("local-filesystem", factory.getProperties().get(TYPE));
       assertEquals(path.toString(), factory.getProperties().get(ROOT));
       index(context.getBean(JgitRepositoryService.class), factory);
+      application.withBean(JgitStorageHibernateAutoConfiguration.SESSION_FACTORY_BEAN,
+          SessionFactory.class, () -> factory, bean -> bean.setDestroyMethodName(""))
+          .run(custom -> assertEquals(factory, custom.getBean(SessionFactory.class)));
       try (var connection = source.getConnection();
           var tables = connection.getMetaData().getTables(null, null, "LHD_FILES", null)) {
         assertFalse(tables.next());
@@ -115,6 +118,11 @@ class DatabaseSearchConfigurationTest {
     assertThrows(IllegalArgumentException.class, () -> search.setNamespace(" "));
     try (var directory = new JgitSearchDirectory()) {
       var raw = properties.getHibernateProperties();
+      for (String segment : new String[] {"commits", "commits.shards.first"}) {
+        raw.put("hibernate.search.backend.indexes." + segment + ".directory.root", "existing");
+        assertFalse(JgitSearchDirectory.usesDatabase(properties));
+        raw.clear();
+      }
       raw.put(ROOT, "existing");
       var settings = new Properties();
       settings.putAll(raw);

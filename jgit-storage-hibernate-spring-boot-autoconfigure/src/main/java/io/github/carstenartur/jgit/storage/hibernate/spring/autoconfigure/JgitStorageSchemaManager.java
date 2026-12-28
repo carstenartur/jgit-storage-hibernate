@@ -57,14 +57,20 @@ public final class JgitStorageSchemaManager {
           true,
           SearchSchemaMigrations.PRE_MIGRATION_BASELINE_VERSION,
           SearchSchemaMigrations.PRE_MIGRATION_BASELINE_DESCRIPTION);
-      if (JgitSearchDirectory.usesDatabase(properties)) {
-        run(
-            luceneLocation(database),
-            LuceneSchemaMigrations.SCHEMA_HISTORY_TABLE,
-            true,
-            LuceneSchemaMigrations.PRE_MIGRATION_BASELINE_VERSION,
-            LuceneSchemaMigrations.PRE_MIGRATION_BASELINE_DESCRIPTION);
-      }
+    }
+  }
+
+  // Only the starter-owned factory creates the default directory. An application-supplied
+  // factory may use its own provider and still rely on the Core and Search migrations.
+  void initializeDirectory() {
+    if (properties.getSchemaAction() != JgitStorageHibernateProperties.SchemaAction.NONE
+        && JgitSearchDirectory.usesDatabase(properties)) {
+      run(
+          luceneLocation(detectDatabase()),
+          LuceneSchemaMigrations.SCHEMA_HISTORY_TABLE,
+          true,
+          LuceneSchemaMigrations.PRE_MIGRATION_BASELINE_VERSION,
+          LuceneSchemaMigrations.PRE_MIGRATION_BASELINE_DESCRIPTION);
     }
   }
 

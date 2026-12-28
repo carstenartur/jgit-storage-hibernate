@@ -34,7 +34,12 @@ final class JgitSearchDirectory implements AutoCloseable {
         && !search.hasDirectory()
         && !"false".equalsIgnoreCase(settings.get("hibernate.search.enabled"))
         && "lucene".equals(settings.getOrDefault(BACKEND, "lucene"))
-        && settings.keySet().stream().noneMatch(key -> key.startsWith(DIRECTORY));
+        && settings.keySet().stream().noneMatch(JgitSearchDirectory::isDirectoryOverride);
+  }
+
+  private static boolean isDirectoryOverride(String key) {
+    return key.startsWith(DIRECTORY)
+        || (key.startsWith("hibernate.search.backend.indexes.") && key.contains(".directory."));
   }
 
   void configure(DataSource source, JgitStorageHibernateProperties properties, Properties settings) {
