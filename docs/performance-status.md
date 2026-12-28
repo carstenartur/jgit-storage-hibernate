@@ -214,8 +214,9 @@ to +41.082%). At 256 KiB, the independent 1-writer/0-ms, 1-writer/50-ms and
 16-writer/50-ms cells passed their corrected −5% non-regression bound. The
 16-writer/0-ms cell failed during pair four with a Java heap allocation error;
 its partial data is retained without an acceptance interval. The original
-five-cell study remains incomplete as a qualification. Larger independent
-payloads and a global default change remain unqualified.
+five-cell study remains incomplete as a qualification. The [16 MiB follow-up](operations/adaptive-pack-publication.md#independent-16-mib-publications-by-connection-pool)
+later met the −5% bound for both PostgreSQL pools. A 128 MiB result and a
+global default change remain unqualified.
 
 The separate [four-fork allocation diagnostic](evidence/publication-gc-diagnostic-2026-11-08/README.md)
 kept the original JDK and one-GiB heap. Both policies completed with substantial
@@ -229,8 +230,7 @@ this is a tuning tradeoff, not an independently established correctness fix.
 A same-host comparison must assess its insertion behavior, with separate
 compaction/read coverage before promotion. Production retains the existing
 one-MiB alignment; the candidate is preserved only in experimental sources.
-Issue #161 still needs a separately qualified source and a complete
-independent-repository comparison.
+The original JDK 21 comparison for issue #161 remains incomplete.
 
 The [9 November JGit buffer follow-up](evidence/publication-followup-2026-11-09.md#jgit-initial-buffer-candidates-161)
 adds two personal-fork drafts and a 221-test focused joint gate. In its separate
@@ -303,6 +303,15 @@ controls. Median latency was 12.01–12.40% lower with paced reads and 50 ms add
 RTT; local medians were 7.43–11.10% higher with substantial variability. These
 observations do not establish repeatable local non-regression. The new run uses
 its own recorded source and leaves the older transfer-only table above unchanged.
+
+[Two later six-fork studies](evidence/staging-publication-2026-11-17/README.md)
+retained 324 complete Git publications through durable ref commit. Both used one
+writer, 128 MiB + 257 bytes and a 16 MiB window. Locally, the virtual and platform
+readers met the +5% non-regression margin. With staging paced at 150 MiB/s and
+50 ms added RTT, elapsed time fell by 9.62% and 10.69% respectively against the
+synchronous control. Both one-sided upper bounds cleared the −5% threshold.
+Production remains synchronous until broader local and concurrent workloads
+have been measured.
 
 ## Durable receiver batching
 
@@ -467,8 +476,8 @@ retaining a safe default is a valid outcome of a tuning experiment.
 
 | Issue area | Completed | Remaining |
 |---|---|---|
-| [Adaptive direct/pre-persisted publication (#161)](https://github.com/carstenartur/jgit-storage-hibernate/issues/161) | Bounded opt-in selector, safety tests and [four historical paired cells](evidence/publication-paired-2026-11-08/README.md). The [JDK 25 comparison](evidence/open-performance-issues-2026-11-09.md#independent-publication-on-jdk-25) qualifies the independent 16-writer, 0-ms coordinate on released JGit 7.8.1. | The original JDK 21 cell is incomplete. Larger payloads, provider combinations and qualification across supported runtimes remain. |
-| [Staging read/JDBC overlap (#189)](https://github.com/carstenartur/jgit-storage-hibernate/issues/189) | Two-window prototype and eight raw-transfer coordinates with 72 transfer and 144 rollback samples. The [six-fork follow-up](evidence/open-performance-issues-2026-11-09.md#local-single-writer-staging) establishes local non-regression for both reader modes through durable ref commit at 128 MiB, 16 MiB windows and one writer. | Broader local and multi-writer coverage, remaining matrix coordinates and repeated paced-read benefits. |
+| [Adaptive direct/pre-persisted publication (#161)](https://github.com/carstenartur/jgit-storage-hibernate/issues/161) | Bounded opt-in selector, safety tests and [four historical paired cells](evidence/publication-paired-2026-11-08/README.md). The [JDK 25 comparison](evidence/open-performance-issues-2026-11-09.md#independent-publication-on-jdk-25) qualifies the independent 16-writer, 0-ms coordinate on released JGit 7.8.1. The [16 MiB comparison](operations/adaptive-pack-publication.md#independent-16-mib-publications-by-connection-pool) passed the −5% margin on both PostgreSQL pools with four independent writers and 20 ms added RTT. | The original JDK 21 cell is incomplete. The 128 MiB workload, other writer counts and RTT combinations, and broader runtime coverage remain open. |
+| [Staging read/JDBC overlap (#189)](https://github.com/carstenartur/jgit-storage-hibernate/issues/189) | The two-window prototype covers 8 of 216 raw-transfer coordinates. [Two six-fork studies](evidence/staging-publication-2026-11-17/README.md) establish local non-regression and a repeatable paced-read benefit for both reader modes at one 128 MiB single-writer configuration. | Keep production synchronous pending broader local and concurrent publication tests and the remaining transfer coordinates. |
 | Durable striped queue | Production generic 50-record atomic batch queue, Hibernate adapter, property limits, post-commit acknowledgement and JDBC-batch proof | A storage-specific processor for combining complete Git push/ref commands, plus production throughput measurements of that processor. |
 | End-to-end bytes/read-ahead | Staging/database/read-ahead counters, spill metrics, sequential/random/short profiles and write-amplification report | Physical PostgreSQL WAL/network/page bytes and a production telemetry exporter. |
 | Repository aging/repack | Full PostgreSQL/SQL Server/HSQLDB age matrix, repeated provider-restart evidence, and manual maintenance guidance | Broader large-repository repeats and operational budgets before considering automatic scheduling. |
@@ -476,7 +485,7 @@ retaining a safe default is a valid outcome of a tuning experiment.
 | [Search runtime settings (#196)](https://github.com/carstenartur/jgit-storage-hibernate/issues/196) | Completed bounded evaluation: original settings/recovery matrix plus [eight sustained timing/activity passes](evidence/search-runtime-sustained-2026-11-08/README.md), actual PostgreSQL durability settings, observed queue backpressure, separately attributed Lucene activity and 2,500 exact Git/SQL/Lucene/reopen identities per pass. Keep `write-sync`; no new named profile. | Future deployment qualification before a default/profile change. The paced rate is not maximum capacity, sampled heap used is not retained live memory, and activity events do not establish universal lag or fsync guarantees. |
 | [Search routing and topology (#198)](https://github.com/carstenartur/jgit-storage-hibernate/issues/198) | Completed conservative evaluation: opt-in routing, exact repository isolation under database collations, transactional purge/replay, local writer-lock recovery, 48 large local observations and 42 remote burst/restart observations across 1/2/4 JVMs; defaults unchanged. | Future qualification: repeated workload-specific crossover, omitted million-document shard cells, large remote indexes and processor/backend outage recovery. These are not claimed by the completed evaluation. |
 | [Consumer-shaped profiles (#211)](https://github.com/carstenartur/jgit-storage-hibernate/issues/211) | Completed scoped acceptance: three deterministic shapes, bounded smoke/manual matrices and explicit Audio/Taxonomy/sandbox decisions; [54 native release/Main/Proposed observations](evidence/consumer-publication-2026-11-08/README.md) add concurrent workspace publication and Audio WAL, with all three real-consumer contracts on the exact measured source. A separate 23-observation integrated series retains its own source qualification. | Future qualification: larger native histories, higher analysis pressure, alternative physical chunk layouts and general semantic invalidation. Historical experiments keep their original source; Main/Proposed production trees are identical, so their timing differences do not establish a new library optimization. |
-| [History scroll/export (#230)](https://github.com/carstenartur/jgit-storage-hibernate/issues/230) | PostgreSQL/SQL Server 10k/100k/1m matrix, checked ordering and resource release, deep-offset guidance and cursor cleanup. The [larger-page experiment](evidence/open-performance-issues-2026-11-09.md#history-export-with-a-larger-ranked-page) measures a separate rank-memory and latency tradeoff. | Supported continuation, repeated candidate measurements at multiple chunk sizes, native statement plans and waits, and genuinely cold restarts. |
+| [History scroll/export (#230)](https://github.com/carstenartur/jgit-storage-hibernate/issues/230) | PostgreSQL/SQL Server 10k/100k/1m matrix, checked ordering and resource release, deep-offset guidance and cursor cleanup. The [larger-page experiment](evidence/open-performance-issues-2026-11-09.md#history-export-with-a-larger-ranked-page) measures a separate rank-memory and latency tradeoff. The [8.4.2.Final source check](evidence/search-scroll-upstream-review-2026-11-08.md#december-2026-maintenance-check) confirms that both Lucene backends still expand ranked pages. | Supported continuation, repeated candidate measurements at multiple chunk sizes, native statement plans and waits, and genuinely cold restarts. |
 
 ## Current distance to the useful ceiling
 

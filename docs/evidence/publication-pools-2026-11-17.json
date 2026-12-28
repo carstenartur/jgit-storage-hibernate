@@ -1,0 +1,104 @@
+{
+  "runUrl": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017109307",
+  "description": "Validator summaries from the two job logs. Archive digests and expiry dates come from GitHub artifact metadata. The linked archives contain the original JMH files.",
+  "results": [
+    {
+      "jobUrl": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017109307/job/133817819964",
+      "archiveUrl": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017109307/artifacts/14300643768",
+      "archiveDigest": "sha256:f29eecd189f34258fff74f840619c1a645727e1cf8b906d1d8e6a2ee977bfd5e",
+      "archiveExpiresAt": "2027-02-15T04:25:42Z",
+      "summary": {
+        "schema": "jgit-publication-paired-pools/v1",
+        "cell": "independent-4w-20ms-16m-hikari",
+        "sourceCommit": "a2e465e545674b7b485c86fa9ee0778dbf1b94c3",
+        "sourceTree": "3486fc0a10420049d588168182f2d78532e21952",
+        "pairCount": 16,
+        "forkCount": 32,
+        "throughputChangePercent": 0.4063367082166352,
+        "lowerBoundPercent": -2.730654289404134,
+        "upperBoundPercent": 3.6444974263414642,
+        "logRatioStandardDeviation": 0.059567780293601394,
+        "criticalValue": 2.131449545559323,
+        "intervalMethod": "fixed 16 pairs per pool, one-sided 97.5% lower bound",
+        "marginPercent": -5,
+        "nonRegressionEstablished": true,
+        "sharedImprovementEstablished": false,
+        "stoppedEarly": false,
+        "looks": [
+          {
+            "pairCount": 16,
+            "criticalValue": 2.131449545559323,
+            "changePercent": 0.4063367082166352,
+            "lowerPercent": -2.730654289404134,
+            "upperPercent": 3.6444974263414642,
+            "logRatioStandardDeviation": 0.059567780293601394,
+            "nonRegressionEstablished": true
+          }
+        ],
+        "requestedRttMillis": 20,
+        "medianRttMillis": 20.7996655,
+        "secondaryUnits": {
+          "publications": "#",
+          "directPublicationSelections": "#",
+          "prePersistedPublicationSelections": "#",
+          "storageTransactions": "#",
+          "gc.alloc.rate.norm": "B/op",
+          "packAndRefPublicationDuration:p0.50": "us/op",
+          "packAndRefPublicationDuration:p0.95": "us/op",
+          "packAndRefPublicationDuration:p0.99": "us/op",
+          "packPublicationLockAcquisition:p0.95": "us/op",
+          "publicationObservedHeapPeak": "bytes"
+        }
+      }
+    },
+    {
+      "jobUrl": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017109307/job/133817820054",
+      "archiveUrl": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017109307/artifacts/14301536095",
+      "archiveDigest": "sha256:06e61d26968428aa0e9433648a47059ace955600359c19d7f6ec65bc79bf1114",
+      "archiveExpiresAt": "2027-02-15T04:25:42Z",
+      "summary": {
+        "schema": "jgit-publication-paired-pools/v1",
+        "cell": "independent-4w-20ms-16m-internal",
+        "sourceCommit": "a2e465e545674b7b485c86fa9ee0778dbf1b94c3",
+        "sourceTree": "3486fc0a10420049d588168182f2d78532e21952",
+        "pairCount": 16,
+        "forkCount": 32,
+        "throughputChangePercent": -0.2292506552605485,
+        "lowerBoundPercent": -4.7303423157263955,
+        "upperBoundPercent": 4.484498703662207,
+        "logRatioStandardDeviation": 0.08663339015393626,
+        "criticalValue": 2.131449545559323,
+        "intervalMethod": "fixed 16 pairs per pool, one-sided 97.5% lower bound",
+        "marginPercent": -5,
+        "nonRegressionEstablished": true,
+        "sharedImprovementEstablished": false,
+        "stoppedEarly": false,
+        "looks": [
+          {
+            "pairCount": 16,
+            "criticalValue": 2.131449545559323,
+            "changePercent": -0.2292506552605485,
+            "lowerPercent": -4.7303423157263955,
+            "upperPercent": 4.484498703662207,
+            "logRatioStandardDeviation": 0.08663339015393626,
+            "nonRegressionEstablished": true
+          }
+        ],
+        "requestedRttMillis": 20,
+        "medianRttMillis": 20.943616499999997,
+        "secondaryUnits": {
+          "publications": "#",
+          "directPublicationSelections": "#",
+          "prePersistedPublicationSelections": "#",
+          "storageTransactions": "#",
+          "gc.alloc.rate.norm": "B/op",
+          "packAndRefPublicationDuration:p0.50": "us/op",
+          "packAndRefPublicationDuration:p0.95": "us/op",
+          "packAndRefPublicationDuration:p0.99": "us/op",
+          "packPublicationLockAcquisition:p0.95": "us/op",
+          "publicationObservedHeapPeak": "bytes"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+[
+  {
+    "profile": "local-git",
+    "source_commit": "144b34754b57d67f938c0f235f30f106d02dff92",
+    "job": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/42609949503/job/129141727431",
+    "archives": [
+      {
+        "name": "staging-pipeline-p128-b16-w1-runner-r0-fork-1-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/42609949503/artifacts/13670411407",
+        "digest": "sha256:eac06e8f96435ed7945f90344a2f8475efa4fba2821d215463398eaee55ecbb7"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-runner-r0-fork-2-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/42609949503/artifacts/13670795363",
+        "digest": "sha256:e0a299787f836ac75377aa86a87cd0b2a3f1b91df3a5080fb8ad3ef44cac9905"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-runner-r0-fork-3-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/42609949503/artifacts/13670681321",
+        "digest": "sha256:a25c157f52ea3f3ba5907fbe2df86b636fc0e0db2115bb8b656121b0b6931f71"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-runner-r0-fork-4-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/42609949503/artifacts/13670078633",
+        "digest": "sha256:cf11e5ab308bda3fd0a87d5e9dd92614043c9267a2920df1968771a9dc65fff8"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-runner-r0-fork-5-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/42609949503/artifacts/13669594453",
+        "digest": "sha256:4e29db09685e702c5e72584fbc45dc73197aa137fffb2b8c75d12bb04d3678d3"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-runner-r0-fork-6-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/42609949503/artifacts/13670003136",
+        "digest": "sha256:c19f2f42e630f4b9355696ba197d266db585a253b70bd858dcb075576a0ba9c9"
+      },
+      {
+        "name": "staging-local-git-summary-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/42609949503/artifacts/13669474453",
+        "digest": "sha256:7479d18b89782b9268b462f14aa908399e7cb4f1614a748562afa838d7bd902b"
+      }
+    ]
+  },
+  {
+    "profile": "paced-git",
+    "source_commit": "78c80a4906a9c082509e8f65934834d0ba53e7ec",
+    "job": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017022354/job/133834131097",
+    "archives": [
+      {
+        "name": "staging-pipeline-p128-b16-w1-paced-r50-fork-1-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017022354/artifacts/14300825409",
+        "digest": "sha256:23db8277df70bf934ab938d146eae8b2a05688f48efdc19a42ce9aba25fadef0"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-paced-r50-fork-2-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017022354/artifacts/14300151570",
+        "digest": "sha256:1b29384edfa19ec5c4d1ae50c0aaffe679dcc15b507b3dbfe675873912d94536"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-paced-r50-fork-3-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017022354/artifacts/14300493216",
+        "digest": "sha256:8d860eb170e51c3a2e9609d097141e6d810da1a72188e0d65fa5ee07572cac9f"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-paced-r50-fork-4-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017022354/artifacts/14301071965",
+        "digest": "sha256:7ceb1d2a60511e8476a28097a5e9e49b12b83d8018c46ee8c5f6f27f903e4e47"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-paced-r50-fork-5-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017022354/artifacts/14301052824",
+        "digest": "sha256:0d7423ab2c42b52b328d9f7f15988c0905d4a0de8fbc7d5b00b3c43548946217"
+      },
+      {
+        "name": "staging-pipeline-p128-b16-w1-paced-r50-fork-6-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017022354/artifacts/14301058009",
+        "digest": "sha256:e434bed7521918b88aad839a66fcf0182fd1e376ef6c10e568d9afd37e37134f"
+      },
+      {
+        "name": "staging-paced-git-summary-attempt-1",
+        "url": "https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017022354/artifacts/14301402800",
+        "digest": "sha256:9e2eeb821185a7f421becc5bedfb637debc5983f6407168c01d9813c35da39ad"
+      }
+    ]
+  }
+]

@@ -148,6 +148,37 @@ bounds control the family-wise error at 5%. The artifacts retain original
 JMH results, publication paths, transaction counts, latency, allocation
 and heap observations for both policies.
 
+On [17 November 2026](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44017109307),
+both pools met the −5% margin. Changes compare the contention policy with
+the default size rule across 16 pairs per pool.
+
+| PostgreSQL pool | Median RTT | Throughput change | One-sided 97.5% lower bound |
+| --- | ---: | ---: | ---: |
+| HikariCP | 20.80 ms | +0.41% | −2.73% |
+| Hibernate built-in | 20.94 ms | −0.23% | −4.73% |
+
+The [validator summaries](../evidence/publication-pools-2026-11-17.json)
+preserve the full precision, source revision and archive links. These results
+establish non-regression for this workload only. They leave the 128 MiB
+workload, other writer and RTT combinations and the incomplete JDK 21
+comparison open. The size rule remains the default.
+
+### Heap sizing for a 128 MiB comparison
+
+[ConcurrentPublicationBenchmark](../../jgit-storage-hibernate-benchmarks/src/main/java/io/github/carstenartur/jgit/storage/hibernate/benchmark/ConcurrentPublicationBenchmark.java)
+retains a separate `byte[]` of 128 MiB + 257 bytes per writer for the entire
+trial at this payload size. Eight writers require 1 GiB + 2,056 bytes for the
+input alone, and sixteen require 2 GiB + 4,112 bytes. These lower bounds
+exclude array headers, repository state and temporary buffers.
+
+The [paired runner](../../jgit-storage-hibernate-benchmarks/src/test/java/io/github/carstenartur/jgit/storage/hibernate/benchmark/PackPublicationPairedBenchmarkIT.java)
+currently fixes `-Xmx1024m` and has no 128 MiB comparison. Before timing
+eight or sixteen writers at that payload, define a separate protocol with
+a larger fixed heap for both policies and check that all writers can run
+concurrently. Keep the existing 1 GiB results separate.
+
+## Publication safety
+
 Any tuning must preserve these invariants:
 
 - no successful acknowledgement before the authoritative database commit;

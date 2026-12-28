@@ -38,7 +38,7 @@ The narrowest contract-preserving route is a supported Hibernate Search fix/back
 
 Before such a replacement can satisfy #230, tests must prove stable membership and score/time/ID ordering while the live index changes, default and custom Similarity parity, routing and tenant isolation, compact-field/null/Instant parity without entity hydration, bounded retained page state as result count increases, and reader/session/transaction cleanup on normal exhaustion, early close, interruption and injected failure. The dependency versions must remain explicit: [Hibernate's compatibility policy](https://hibernate.org/support/compatibility-policy/) excludes Lucene-specific extensions from its general SPI compatibility promise.
 
-The existing operational guide separately lists the still-requested native query-plan/wait evidence and database-restart trials. Those missing matrix dimensions and the bounded-memory failure remain visible; the completed runs are not being reclassified as full acceptance.
+The [operational guide](../operations/search-pagination-and-export.md) describes the database restart protocol and the remaining evidence gaps.
 
 ## Hosted confirmation with both maintenance versions
 
@@ -51,3 +51,48 @@ the smaller sampled midpoint and 32,768 at the larger one, then zero after
 releasing the closed scroll. The original ZIPs, complete histograms, source/JAR
 hashes and exact run identity are retained in that report. This is new runtime
 evidence for the remaining memory blocker; #230 remains open.
+
+## December 2026 maintenance check
+
+On 28 December 2026, the [project POM](https://github.com/carstenartur/jgit-storage-hibernate/blob/2f640d6e34ad4f044bc4808ac6309191619818ff/pom.xml#L69) selected Hibernate Search 8.4.2.Final.
+The scroll implementation and searcher interface have identical Git blobs
+in [8.4.1.Final](https://github.com/hibernate/hibernate-search/commit/17281ff82a6498efe8f4a7b1723909fe0af5ad35) and
+[8.4.2.Final](https://github.com/hibernate/hibernate-search/commit/e5c7ee0a91b8983d2205d14648aa625aec427dda)
+across both backend source trees.
+
+| Source in 8.4.2.Final | Standard backend | Lucene Next | Git blob in all four copies |
+| --- | --- | --- | --- |
+| LuceneSearchScrollImpl | [Source](https://github.com/hibernate/hibernate-search/blob/e5c7ee0a91b8983d2205d14648aa625aec427dda/backend/lucene/src/main/java/org/hibernate/search/backend/lucene/search/query/impl/LuceneSearchScrollImpl.java#L60-L94) | [Source](https://github.com/hibernate/hibernate-search/blob/e5c7ee0a91b8983d2205d14648aa625aec427dda/lucene-next/backend/lucene/src/main/java/org/hibernate/search/backend/lucene/search/query/impl/LuceneSearchScrollImpl.java#L60-L94) | `b0ab8df265d01abcb9d9ea06518fa49e880e576c` |
+| LuceneSearcher | [Source](https://github.com/hibernate/hibernate-search/blob/e5c7ee0a91b8983d2205d14648aa625aec427dda/backend/lucene/src/main/java/org/hibernate/search/backend/lucene/work/impl/LuceneSearcher.java) | [Source](https://github.com/hibernate/hibernate-search/blob/e5c7ee0a91b8983d2205d14648aa625aec427dda/lucene-next/backend/lucene/src/main/java/org/hibernate/search/backend/lucene/work/impl/LuceneSearcher.java) | `81d263e466af5efac80a826727f32f730f2fc948` |
+
+For a chunk size of 128, the first ranked page requests 512 hits. Each
+new page doubles the limit. The eleventh request starts at offset 523,776
+and asks for up to 524,288 hits. With a million matches that leaves 476,224
+hits for that page. This is a calculation from the source. The earlier
+[standalone measurements](search-ranked-page-local-2026-11-09/README.md)
+report live hits on the versions actually tested.
+
+To verify the blob identities in a Hibernate Search checkout containing
+both tags, run the following Bash commands.
+
+```bash
+set -eu
+base=backend/lucene/src/main/java/org/hibernate/search/backend/lucene
+for path in search/query/impl/LuceneSearchScrollImpl.java work/impl/LuceneSearcher.java; do
+  expected=$(git rev-parse "8.4.1.Final:$base/$path")
+  for tag in 8.4.1.Final 8.4.2.Final; do
+    for root in "$base" "lucene-next/$base"; do
+      test "$(git rev-parse "$tag:$root/$path")" = "$expected"
+    done
+  done
+  printf '%s  %s\n' "$expected" "$path"
+done
+```
+
+The [six-cell database restart matrix](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/44016663988)
+already verified 12 database-process restarts. The host page cache remained
+warm. Changing the directory block cache affects file reads and leaves the
+ranked page limit unchanged. For [#230](https://github.com/carstenartur/jgit-storage-hibernate/issues/230),
+the remaining work includes supported bounded continuation, repeated candidate
+measurements at several chunk sizes, native statement plans and waits, and
+cold host-cache trials.
