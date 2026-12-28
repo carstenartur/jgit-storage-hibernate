@@ -21,7 +21,6 @@ import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.TermQuery;
 import org.apache.lucene.search.TopDocs;
-import org.apache.lucene.store.ByteBuffersDirectory;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.IOContext;
 
@@ -99,8 +98,7 @@ final class IndexFixture {
 
     static void populateAndVerify(Directory target, ReaderOpener opener, LuceneStorageBenchmark.Parameters options,
             Query[] text, Query[] vectors, boolean checkVectors) throws IOException {
-        try (Directory source = new ByteBuffersDirectory()) {
-            ReferenceIndex.populate(source, options.documents);
+        try (Directory source = ReferenceIndex.open(options.documents)) {
             for (String file : source.listAll()) {
                 target.copyFrom(source, file, file, IOContext.DEFAULT);
             }

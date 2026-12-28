@@ -10,7 +10,6 @@ import java.nio.file.Path;
 
 import org.apache.lucene.store.ByteBuffersDirectory;
 import org.apache.lucene.store.Directory;
-import org.apache.lucene.store.IOContext;
 import org.apache.lucene.store.NIOFSDirectory;
 
 /** Freeze a synthetic reference index once for paired trials across independent JMH forks. */
@@ -24,26 +23,26 @@ public final class ReferenceIndex {
         }
         int documents = Integer.parseInt(args[1]);
         Path output = Files.createDirectory(Path.of(args[0]));
-        try (var source = new ByteBuffersDirectory(); var target = new NIOFSDirectory(output)) {
-            IndexFixture.write(source, IndexFixture.documents(documents), 0);
-            copy(source, target);
-        }
-    }
-
-    static void populate(Directory target, int documents) throws IOException {
-        String path = System.getenv("LUCENE_REFERENCE_PATH");
-        if (path == null) {
+        try (var target = new NIOFSDirectory(output)) {
             IndexFixture.write(target, IndexFixture.documents(documents), 0);
-            return;
         }
-        try (var source = new NIOFSDirectory(Path.of(path).toRealPath())) {
-            copy(source, target);
-        }
+        // Only this builder created the directory. Exclude its native writer lock.
+        Files.deleteIfExists(output.resolve("write.lock"));
     }
 
-    private static void copy(Directory source, Directory target) throws IOException {
-        for (String file : source.listAll()) {
-            target.copyFrom(source, file, file, IOContext.DEFAULT);
+    /** Read a frozen index directly from disk. No second index-sized heap buffer per fork. */
+    static Directory open(int documents) throws IOException {
+        String path = System.getenv("LUCENE_REFERENCE_PATH");
+        if (path != null) {
+            return new NIOFSDirectory(Path.of(path).toRealPath());
+        }
+        var source = new ByteBuffersDirectory();
+        try {
+            IndexFixture.write(source, IndexFixture.documents(documents), 0);
+            return source;
+        } catch (IOException | RuntimeException | Error failure) {
+            source.close();
+            throw failure;
         }
     }
 }

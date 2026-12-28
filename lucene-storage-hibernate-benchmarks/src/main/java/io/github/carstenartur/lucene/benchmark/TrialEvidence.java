@@ -53,7 +53,7 @@ final class TrialEvidence {
                 long start = System.nanoTime();
                 try (var result = query.executeQuery("select 1")) {
                     if (!result.next() || result.getInt(1) != 1) {
-                        throw new IOException("PostgreSQL probe failed");
+                        throw new IOException("Database probe failed");
                     }
                 }
                 if (i >= 0) {
@@ -61,13 +61,13 @@ final class TrialEvidence {
                 }
             }
         } catch (SQLException e) {
-            throw new IOException("Cannot measure PostgreSQL latency", e);
+            throw new IOException("Cannot measure database latency", e);
         }
         Arrays.sort(samples);
         double medianMs = samples[samples.length / 2] / 1_000_000.0;
         System.out.printf(Locale.ROOT, "LUCENE_EVIDENCE selectOneMedianMs=%.3f minimumMs=%.3f%n", medianMs, minimum);
         if (!Double.isFinite(minimum) || minimum < 0 || medianMs < minimum) {
-            throw new IOException("Check the configured PostgreSQL delay");
+            throw new IOException("Check the configured database delay");
         }
     }
 

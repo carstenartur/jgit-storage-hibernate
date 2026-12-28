@@ -118,7 +118,11 @@ public class LuceneStorageBenchmark {
         @TearDown(Level.Trial)
         public void close() throws IOException {
             try {
-                reader.close();
+                try {
+                    TrialMemory.report(location);
+                } finally {
+                    reader.close();
+                }
             } finally {
                 location.close();
             }
@@ -174,6 +178,7 @@ public class LuceneStorageBenchmark {
                     throw new IOException("Files still cached after commit");
                 }
                 TrialEvidence.index(target.directory(), parameters.blockSize, parameters.cacheBytes);
+                TrialMemory.report(target);
             }
         }
     }

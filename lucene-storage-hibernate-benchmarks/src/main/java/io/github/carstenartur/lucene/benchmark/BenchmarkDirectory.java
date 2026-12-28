@@ -25,7 +25,7 @@ record BenchmarkDirectory(Directory directory, Path path, HikariDataSource pool,
 
     static BenchmarkDirectory open(String backend, int blockSize, long cacheBytes) throws IOException {
         return switch (backend) {
-            case "H2", "POSTGRES" -> database(backend, blockSize, cacheBytes);
+            case "H2", "POSTGRES", "MSSQL" -> database(backend, blockSize, cacheBytes);
             case "MMAP", "NIO" -> filesystem(backend);
             case "HEAP" -> new BenchmarkDirectory(new ByteBuffersDirectory(), null, null, null);
             default -> throw new IllegalArgumentException("Unknown backend " + backend);
@@ -53,9 +53,10 @@ record BenchmarkDirectory(Directory directory, Path path, HikariDataSource pool,
             config.setJdbcUrl("jdbc:h2:mem:" + namespace);
             config.setUsername("sa");
         } else {
-            config.setJdbcUrl(required("LUCENE_PG_URL"));
-            config.setUsername(required("LUCENE_PG_USER"));
-            config.setPassword(required("LUCENE_PG_PASSWORD"));
+            String prefix = backend.equals("MSSQL") ? "LUCENE_MSSQL_" : "LUCENE_PG_";
+            config.setJdbcUrl(required(prefix + "URL"));
+            config.setUsername(required(prefix + "USER"));
+            config.setPassword(required(prefix + "PASSWORD"));
         }
         Configuration orm = new Configuration();
         HibernateDirectory.mappedClasses().forEach(orm::addAnnotatedClass);
@@ -66,7 +67,7 @@ record BenchmarkDirectory(Directory directory, Path path, HikariDataSource pool,
         }
         HikariDataSource pool = new HikariDataSource(config);
         try {
-            if (backend.equals("POSTGRES")) {
+            if (!backend.equals("H2")) {
                 TrialEvidence.latency(pool);
             }
             // The native Configuration bootstrap looks up the connection provider by this key.
