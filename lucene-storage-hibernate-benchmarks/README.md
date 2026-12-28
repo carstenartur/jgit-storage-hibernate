@@ -1,5 +1,31 @@
 # Lucene Directory JMH comparison
 
+## Initial smoke results
+
+[Run 52320696873](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52320696873)
+used JDK 25, Lucene 9.12.3, a Linux runner and PostgreSQL 17 in a local service
+container. Each cell used 1,024 documents, one thread, one fork, one warmup
+iteration and two measurements. Read iterations used 250 ms of warmup and
+300 ms of measurement each. The single-shot write test measured a complete
+batch per iteration. Lower values are faster.
+
+| Backend | Term, µs | KNN, µs | Reader open, term and close, ms | Replace and commit, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hibernate / PostgreSQL | 8.13 | 45.22 | 43.95 | 253.63 |
+| Hibernate / H2 | 7.75 | 35.49 | 2.43 | 208.27 |
+| MMapDirectory | 8.72 | 44.72 | 0.35 | 116.48 |
+| NIOFSDirectory | 11.80 | 247.00 | 0.27 | 109.50 |
+| ByteBuffersDirectory | 8.98 | 38.96 | 0.11 | 117.16 |
+
+The warm search timings are close for PostgreSQL and MMap in this small
+sample. Opening a PostgreSQL reader for each query dominates the cost and
+the database write path takes longer. Reuse readers and measure the refresh
+rate required by the application. Two measurements cannot establish a speed
+advantage, production latency percentiles, cold-cache performance or behavior
+when the working set exceeds the cache.
+
+## Reproduce
+
 Use JDK 25 and Maven 3.9+ from the repository root. Packaging prepares a runnable
 JAR and its sibling `lib/` directory. JMH runs only on explicit invocation.
 

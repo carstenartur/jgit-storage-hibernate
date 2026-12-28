@@ -33,6 +33,8 @@ import org.apache.lucene.index.IndexWriterConfig;
 import org.apache.lucene.index.Term;
 import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.KnnFloatVectorQuery;
+import org.apache.lucene.search.SearcherFactory;
+import org.apache.lucene.search.SearcherManager;
 import org.apache.lucene.search.TermQuery;
 import org.apache.lucene.store.ByteBuffersDirectory;
 import org.apache.lucene.store.Directory;
@@ -68,6 +70,54 @@ final class DatabaseDirectoryTest {
                     DirectoryReader reader = DirectoryReader.open(reopened)) {
                 assertSearch(reader, "C");
             }
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("databases")
+    void warmSearcherQueriesDoNotBorrowConnectionsAndRefreshIsExplicit(TestDatabase database)
+            throws Exception {
+        String name = namespace();
+        try (SessionFactory sessions = database.openFactory();
+                SessionFactory otherNode = database.openReplica();
+                Directory primary = new HibernateDirectory(sessions, name, 512, 1 << 20);
+                Directory replica = new HibernateDirectory(otherNode, name);
+                StandardAnalyzer analyzer = new StandardAnalyzer();
+                IndexWriter writer = new IndexWriter(primary, new IndexWriterConfig(analyzer))) {
+            for (int i = 0; i < 128; i++) {
+                writer.addDocument(document("id" + i, "commit message " + i, i));
+            }
+            writer.commit();
+            long largest = 0;
+            for (String file : primary.listAll()) {
+                largest = Math.max(largest, primary.fileLength(file));
+            }
+            assertTrue(largest > 512, "the test must traverse block storage");
+            try (SearcherManager readers = new SearcherManager(replica, new SearcherFactory())) {
+                verifyWarmSearch(readers, 128);
+                int before = database.connections();
+                for (int i = 0; i < 10; i++) {
+                    verifyWarmSearch(readers, 128);
+                }
+                assertEquals(before, database.connections(), "unexpected database access on warm search");
+                writer.addDocument(document("new", "commit message", 132));
+                writer.commit();
+                verifyWarmSearch(readers, 128);
+                readers.maybeRefreshBlocking();
+                verifyWarmSearch(readers, 129);
+            }
+        }
+    }
+
+    private static void verifyWarmSearch(SearcherManager readers, int count) throws IOException {
+        IndexSearcher searcher = readers.acquire();
+        try {
+            searcher.setQueryCache(null);
+            assertEquals(count, searcher.count(new TermQuery(new Term("body", "commit"))));
+            var hits = searcher.search(new KnnFloatVectorQuery("point", new float[] {33, 1}, 3), 3);
+            assertEquals("id33", searcher.storedFields().document(hits.scoreDocs[0].doc).get("id"));
+        } finally {
+            readers.release(searcher);
         }
     }
 
@@ -288,6 +338,25 @@ final class DatabaseDirectoryTest {
                 assertThrows(IOException.class, () -> reader.fileLength(FILE));
             }
             assertArrayEquals(bytes, read(reader, FILE));
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("databases")
+    void sequentialMissesBatchBlocksWithinTheConfiguredBudget(TestDatabase database) throws Exception {
+        byte[] source = randomBytes(BLOCK * 17, 7);
+        String index = namespace();
+        try (SessionFactory sessions = database.openFactory();
+                Directory directory = new HibernateDirectory(sessions, index, BLOCK, 8L * BLOCK)) {
+            write(directory, FILE, source);
+            try (IndexInput input = directory.openInput(FILE, DEFAULT)) {
+                int before = database.connections();
+                byte[] copy = new byte[source.length];
+                input.readBytes(copy, 0, copy.length);
+                assertArrayEquals(source, copy);
+                // One random miss followed by two sequential ranges of eight blocks each.
+                assertEquals(3, database.connections() - before);
+            }
         }
     }
 

@@ -31,6 +31,26 @@ With a plain Hibernate `Configuration`, use
 `HibernateDirectory.mappedClasses().forEach(configuration::addAnnotatedClass)`.
 Create one long-lived directory per active namespace. Reuse an `IndexSearcher` and refresh the reader with `DirectoryReader.openIfChanged` or `SearcherManager`. The [adapter for Hibernate Search](../lucene-storage-hibernate-search/README.md) handles per-index and per-shard namespaces during Search bootstrap. Existing Git storage and search defaults remain unchanged.
 
+## Reuse a reader across requests
+
+Opening a reader performs metadata lookups and pins large files. Keep one manager for the lifetime of the read service. Refresh after commits or on a schedule appropriate for the application. Acquiring a searcher does not poll the database for changes.
+
+```java
+// Construct once, after the first commit. Close the manager at service shutdown.
+var readers = new org.apache.lucene.search.SearcherManager(
+    directory, new org.apache.lucene.search.SearcherFactory());
+
+// For each request
+var searcher = readers.acquire();
+try {
+  return searcher.search(query, 10);
+} finally {
+  readers.release(searcher);
+}
+```
+
+Call `readers.maybeRefreshBlocking()` from the refresh handler. Existing requests keep their old reader until release. A separate process needs a commit notification or polling schedule. See the [integration tests](src/test/java/io/github/carstenartur/lucene/hibernate/DatabaseDirectoryTest.java) for the connection counter, namespace isolation and refresh behavior.
+
 ## Storage contract
 
 | Table | Invariant |
