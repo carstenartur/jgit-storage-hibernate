@@ -86,6 +86,5 @@ jobs:
           run_trial new default-cache '.*knn$' "${ss[@]}" -p snapshot=true
           arm=local
           backend=MMAP
-          run_trial new mmap '.*knn
- "${ss[@]}" -p snapshot=false
+          run_trial new mmap '.*knn$' "${ss[@]}" -p snapshot=false
           exit "$status"
