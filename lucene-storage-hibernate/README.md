@@ -112,13 +112,47 @@ Use Hibernate schema generation on a fresh disposable database to obtain the DDL
 
 Use a resource-local factory with independent transactions, at least read-committed isolation, durable commits and a primary database connection. Reserve pool capacity for index operations in addition to business transactions. Large-file readers write pin counts, so a read-only database replica is unsuitable. In a Jakarta EE container use a non-enlisted storage pool. A Git ref change, a Lucene commit and a business transaction have separate failure boundaries. Reconcile from Git after out-of-sync failures.
 
-Small files fit in one row. Larger files use a 32 KiB default block size, batched inserts of up to 32 blocks or 1 MiB, and a 32 MiB LRU payload cache per directory. The cache key contains the file UUID, so a name reused after a delete cannot expose old content. Sequential misses read ahead by up to eight blocks within a 256 KiB window. No cache monitor is held during database calls. Use `new HibernateDirectory(factory, namespace, blockBytes, cacheBytes)` to tune new files and the cache. Zero disables the shared cache. The limit excludes open inputs, per-input last blocks, inline files, ORM allocations and Lucene's own memory.
+Small files fit in one row. Larger files use a 32 KiB default block size, batched inserts of up to 32 blocks or 1 MiB, and a 32 MiB shared payload cache per directory. The cache key contains the file UUID, so a name reused after a delete cannot expose old content. Sequential misses read ahead by up to eight blocks within a 256 KiB window. No cache monitor is held during database calls. Use `new HibernateDirectory(factory, namespace, blockBytes, cacheBytes)` to tune new files and the cache. Zero disables the shared cache. The limit excludes open inputs, per-input last blocks, inline files, ORM allocations and Lucene's own memory.
 
 Each mutation runs in a short Hibernate stateless transaction. Earlier batches remain invisible until publication. File and metadata synchronization rely on the database commit guarantees. Lucene still controls the publication of `segments_N`. Only one writer may own an index. The lock protects cooperating Lucene writers. Treat arbitrary direct directory mutations as administrative operations.
 
+### Vector reads under cache pressure
+
+The directory recognizes Lucene vector data and graph files (`.vec`, `.veq`,
+`.vex`) by name, including named slices inside compound files. The first
+read still loads one block. A subsequent nonsequential miss can fetch an
+aligned window in one Hibernate query. The window contains up to 16 blocks,
+bounded by 512 KiB and one sixteenth of the cache. If two blocks do not fit
+those limits, the directory reads just the requested block. Other codecs
+keep the ordinary read path. This hint changes neither the stored format
+nor the search algorithm.
+
+All views share the same cache and immutable file IDs. A window replaces
+overlapping single blocks. The actual payload length counts against the
+same byte budget, including the final partial block. Inputs retain only
+their current block. A single sparse seek can fetch unused neighbors,
+so measure database traffic as well as latency. See the [fixed-cache
+comparison](../lucene-storage-hibernate-benchmarks/README.md#vector-search-with-a-fixed-cache)
+and [regression tests](src/test/java/io/github/carstenartur/lucene/hibernate/VectorWindowTest.java).
+
+Under pressure a repeated sweep through segments can displace the very
+next segment. When admitting a window for the most recently accessed file,
+the cache can instead evict a vector window from a different, recently
+visited file. It examines at most 64 entries per eviction. It uses
+ordinary LRU for single-block admissions, when the oldest entry is a
+single block, when no candidate is found and on every eighth eligible
+eviction. No extra payload cache
+or database schema change is involved.
+
+In the fixed-cache trial, the revised directory averaged 68.56 ms per
+vector query compared with 804.72 ms on the original code. Both versions
+used 32 MiB of shared cache on a 42.21 MiB synthetic index and the same
+2 ms database delay. Sparse reads and bandwidth-limited deployments may
+see different trade-offs.
+
 ### Size the shared cache for vector search
 
-In the [131,072-document trial](../lucene-storage-hibernate-benchmarks/README.md#when-the-default-cache-is-smaller-than-the-working-set)
+In the [earlier 131,072-document trial before vector windows](../lucene-storage-hibernate-benchmarks/README.md#when-the-default-cache-is-smaller-than-the-working-set)
 the vector queries touched 38.64 MiB of distinct blocks. With 2 ms of added
 PostgreSQL latency, the default 32 MiB cache took 772 ms per query on average.
 A separate run with 64 MiB averaged 1.54 ms after warmup. To try that budget
@@ -142,6 +176,15 @@ If a node terminates abruptly, a durable lock, staged output or stale reader pin
 3. Reopen the last committed index and check it with Lucene `CheckIndex`. Opening a writer handles Lucene's own unreferenced published files. Rebuild derived search data from Git if needed.
 
 ## Verification results
+
+[Vector cache verification](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52339240611)
+tested [431c1f7f](https://github.com/carstenartur/jgit-storage-hibernate/commit/431c1f7fc7a82cbf774c5e32bb522b9bbd2798d4)
+on H2, HSQLDB and PostgreSQL 17. On Lucene 9.12.3, the full directory
+module passed 128 tests and its coverage checks, with two filesystem-only
+skips. On Lucene 10.4.0, 68 selected directory, recovery, snapshot and cache
+tests passed. The other four databases were last checked before this change.
+
+### Earlier database and adapter matrix
 
 [Run 52331884979](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52331884979) tested [f7b31a97](https://github.com/carstenartur/jgit-storage-hibernate/commit/f7b31a97358d7a9e090f38da4a8bded2ddc73278)
 using Hibernate ORM 7.4.18.Final, Hibernate Search 8.4.2.Final and JDK 25.

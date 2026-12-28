@@ -1,6 +1,90 @@
 # Lucene Directory JMH comparison
 
+## Vector search with a fixed cache
+
+[First paired experiment](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52338198305) on PostgreSQL 17,
+Lucene 9.12.3 and JDK 25. The [baseline](https://github.com/carstenartur/jgit-storage-hibernate/commit/ec00e0df0b180adc9d49018345087b9f2935a2da)
+and [first candidate](https://github.com/carstenartur/jgit-storage-hibernate/commit/488641203796b8b688c2d6638a8e69aff9f62cfe)
+used the same JMH harness, JVM options, 32 MiB shared payload cache, 32 KiB
+storage blocks and 2 ms added delay on database egress. Each fork checked
+the loaded storage JAR digest. The runner built one 131,072-document index,
+verified checksums before each copy and checked them again at the end.
+The database directory used a fresh namespace per fork.
+
+The runner executed baseline, candidate, candidate, baseline. Each trial
+used one worker, three single-shot warmups and eight timed KNN queries
+on a reused snapshot reader. The query cache was off. The harness checked
+hit counts, top ten IDs and scores against the in-memory reference before
+timing. Every trial searched the same eight query vectors in the same order.
+Initial indexing and reader startup are outside the measured operation.
+
+A [second experiment](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52339240611)
+compared the same baseline with [windows and a different eviction policy](https://github.com/carstenartur/jgit-storage-hibernate/commit/431c1f7fc7a82cbf774c5e32bb522b9bbd2798d4).
+It ran the baseline first and the new version second on a different runner.
+The two jobs built separate fixtures from the same seed. Compare revisions
+within each job. See the [samples and per-query traffic](results/vector-cache.json).
+The bytes received include PostgreSQL wire overhead. Time and traffic are
+per query. No batch contains more than one query.
+
+| Trial and version | Mean (ms) | Median (ms) | Mean SQL statements | Mean received (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| 1 · Original | 805.05 | 767.78 | 346.63 | 11.33 |
+| 1 · Aligned windows | 259.91 | 259.56 | 99.25 | 39.69 |
+| 2 · Original | 804.72 | 759.99 | 346.63 | 11.33 |
+| 2 · Aligned windows with cross-file eviction | 68.56 | 63.71 | 22.50 | 10.00 |
+
+Each job used an index of 42.21 MiB. The vector queries touched 38.64 MiB
+of distinct block data across the rotation. The first experiment cut mean
+latency by 67.7%, but it also increased incoming traffic by a factor of 3.5.
+The extra traffic is consistent with strict LRU repeatedly evicting
+windows just before a search revisits their segments.
+
+The second policy keeps the same byte budget and bounds the search for
+an eviction candidate. During repeated access to one file, it can reuse
+space from a different recently visited file. It still evicts the oldest
+entry periodically. The [directory guide](../lucene-storage-hibernate/README.md#vector-reads-under-cache-pressure)
+describes the limits and fallback behavior.
+
+Compared with the original code on the second runner, mean time fell
+91.5%, statement count fell 93.5% and received bytes fell 11.8%.
+The baseline took 518.56–1,287.11 ms and the revised code took 59.53–89.41 ms.
+Median JDBC probe times were 2.482 and 2.413 ms respectively. The second
+experiment used one fork per version and a fixed order. The results describe
+a warm, repeated query rotation on a single worker. They do not predict
+tail latency, sparse reads across much larger files or multi-user throughput.
+The cache limit covers retained block payloads. Transient ORM results,
+inline data and Lucene buffers use additional memory.
+
+### Repeat the paired experiment
+
+Use the [recorded commands](https://github.com/carstenartur/jgit-storage-hibernate/blob/431c1f7fc7a82cbf774c5e32bb522b9bbd2798d4/.github/workflows/lucene-hibernate-trial.yml)
+or first define `harness` and `run_variant` from the [two-JAR instructions](#compare-two-storage-revisions-under-cache-pressure). Set the database delay on the disposable
+PostgreSQL service, then use a new temporary directory for the shared
+fixture. The reference builder refuses to overwrite an existing directory.
+`LUCENE_TRACE_POSTGRES=true` enables the Hibernate statement inspector and
+pgjdbc socket meter in the benchmark module only. Its per-iteration totals
+include incoming protocol overhead on the fork's database connections.
+Use the same settings for both versions.
+
+```bash
+export LUCENE_REFERENCE_PATH="$(mktemp -d)/fixture"
+java -cp "$harness" io.github.carstenartur.lucene.benchmark.ReferenceIndex \
+    "$LUCENE_REFERENCE_PATH" 131072
+export LUCENE_TRACE_POSTGRES=true LUCENE_REQUIRE_OVERSIZE=true LUCENE_MIN_RTT_MS=1.5
+common=(-foe true -t 1 -f 1 -bm ss -wi 3 -i 8 -p backend=POSTGRES
+        -p documents=131072 -p blockSize=32768 -p cacheBytes=33554432
+        -p vectorQueries=8 -p snapshot=true -rf json)
+run_variant "$BEFORE_JAR" baseline-1 '.*knn$'
+run_variant "$AFTER_JAR" candidate-1 '.*knn$'
+# Optional reverse order for the two-pair protocol of trial 1
+run_variant "$AFTER_JAR" candidate-2 '.*knn$'
+run_variant "$BEFORE_JAR" baseline-2 '.*knn$'
+unset LUCENE_REFERENCE_PATH LUCENE_TRACE_POSTGRES LUCENE_REQUIRE_OVERSIZE LUCENE_MIN_RTT_MS
+```
+
 ## PostgreSQL under cache pressure
+
+The following earlier trials predate the vector window changes.
 
 [Paired trial 52331001416](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52331001416)
 ran [one harness](https://github.com/carstenartur/jgit-storage-hibernate/blob/24a93b7673a8d46f0f84c9ad6eb3398d82446f26/.github/workflows/lucene-hibernate-trial.yml)
