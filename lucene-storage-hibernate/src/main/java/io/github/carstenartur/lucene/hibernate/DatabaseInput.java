@@ -31,7 +31,7 @@ final class DatabaseInput extends BufferedIndexInput {
 
   private DatabaseInput(String description, HibernateStore store, IndexFile file, BlockCache cache,
       long start, long size, AtomicBoolean released) {
-    super(description, Math.min(4096, file.blockSize));
+    super(description, Math.min(BUFFER_SIZE, file.blockSize));
     this.store = store;
     this.file = file;
     this.cache = cache;
@@ -47,6 +47,17 @@ final class DatabaseInput extends BufferedIndexInput {
 
   @Override
   protected void readInternal(ByteBuffer target) throws IOException {
+    try {
+      fill(target);
+    } catch (IOException | RuntimeException failure) {
+      // BufferedIndexInput has already set the prospective refill limit. Never let a retry
+      // observe bytes left over from an earlier refill or a partially completed range.
+      target.limit(0);
+      throw failure;
+    }
+  }
+
+  private void fill(ByteBuffer target) throws IOException {
     if (released.get()) {
       throw new AlreadyClosedException("Input closed");
     }

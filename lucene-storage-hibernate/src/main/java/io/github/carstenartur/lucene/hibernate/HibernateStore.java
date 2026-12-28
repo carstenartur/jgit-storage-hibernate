@@ -165,7 +165,7 @@ final class HibernateStore {
 
   IndexFile open(String name) throws IOException {
     String key = Names.key(name);
-    return execute(true, s -> {
+    return execute(false, s -> {
       IndexFile file = s.createSelectionQuery("""
           from LhdFile where namespaceKey = :ns and nameKey = :key and fileState = 'R'
           """, IndexFile.class).setParameter("ns", scope).setParameter("key", key).uniqueResult();
@@ -174,10 +174,10 @@ final class HibernateStore {
       }
       if (file.fileSize > file.blockSize) {
         // Match the exact generation. A concurrent delete must not pin a replacement file.
-        requireOne(s.createMutationQuery("""
+        s.inTransaction(tx -> requireOne(s.createMutationQuery("""
             update LhdFile set pins = pins + 1
             where fileId = :id and fileState = 'R' and nameKey = :key
-            """).setParameter("id", file.fileId).setParameter("key", key).executeUpdate(), name);
+            """).setParameter("id", file.fileId).setParameter("key", key).executeUpdate(), name));
       }
       return file;
     });
@@ -208,8 +208,22 @@ final class HibernateStore {
     });
   }
 
-  int purgeOffline() throws IOException {
+  String writerLockOwner() throws IOException {
+    return execute(false, s -> s.createSelectionQuery(
+        "select ownerId from LhdLock where lockKey = :key", String.class)
+        .setParameter("key", lockKey("write.lock")).uniqueResult());
+  }
+
+  int purgeOffline(String abandonedOwner) throws IOException {
     return execute(true, s -> {
+      if (abandonedOwner != null) {
+        int deleted = s.createMutationQuery("delete LhdLock where lockKey = :key and ownerId = :owner")
+            .setParameter("key", lockKey("write.lock")).setParameter("owner", abandonedOwner)
+            .executeUpdate();
+        if (deleted != 1) {
+          throw new UncheckedIOException(new IOException("Writer owner changed or lock absent"));
+        }
+      }
       s.createMutationQuery("update LhdFile set pins = 0 where namespaceKey = :ns and pins > 0")
           .setParameter("ns", scope).executeUpdate();
       return s.createMutationQuery("delete LhdFile where namespaceKey = :ns and fileState <> 'R'")

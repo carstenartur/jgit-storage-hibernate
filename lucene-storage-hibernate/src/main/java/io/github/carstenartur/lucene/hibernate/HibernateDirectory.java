@@ -9,6 +9,7 @@ import java.nio.ByteBuffer;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import org.apache.lucene.store.AlreadyClosedException;
@@ -165,8 +166,28 @@ public final class HibernateDirectory extends Directory {
     ensureOpen();
     try (Lock exclusive = obtainLock("write.lock")) {
       exclusive.ensureValid();
-      return store.purgeOffline();
+      return store.purgeOffline(null);
     }
+  }
+
+  /** Current writer token for offline recovery. Presence does not imply a failed writer. */
+  public Optional<String> writerLockOwner() throws IOException {
+    ensureOpen();
+    return Optional.ofNullable(store.writerLockOwner());
+  }
+
+  /**
+   * Remove an abandoned writer lock and clean up its namespace in one transaction.
+   * Stop all processes using this namespace first, including readers. A token check prevents
+   * deleting a successor's lock, but cannot distinguish a slow process from a crashed one.
+   *
+   * @param expectedOwner exact token obtained from {@link #writerLockOwner()}
+   * @return the number of file generations removed
+   * @throws IOException if the token no longer matches or recovery fails
+   */
+  public int recoverAbandonedWriter(String expectedOwner) throws IOException {
+    ensureOpen();
+    return store.purgeOffline(Objects.requireNonNull(expectedOwner, "expectedOwner"));
   }
 
   @Override

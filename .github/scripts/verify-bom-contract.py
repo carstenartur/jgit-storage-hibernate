@@ -12,6 +12,8 @@ MAVEN = "{http://maven.apache.org/POM/4.0.0}"
 GROUP_ID = "io.github.carstenartur"
 BOM = "jgit-storage-hibernate-bom"
 PRODUCTION_MODULES = {
+    "lucene-storage-hibernate",
+    "lucene-storage-hibernate-search",
     "jgit-storage-hibernate-core",
     "jgit-storage-hibernate-security",
     "jgit-storage-hibernate-smart-http",
@@ -111,7 +113,7 @@ def verify(root: Path) -> dict[str, object]:
         if value(dependency, "groupId") != GROUP_ID:
             continue
         artifact_id = value(dependency, "artifactId")
-        if artifact_id.startswith("jgit-storage-hibernate-"):
+        if artifact_id.startswith(("jgit-storage-hibernate-", "lucene-storage-hibernate")):
             selected_modules.add(artifact_id)
             if artifact_id in PRODUCTION_MODULES and value(dependency, "version"):
                 violations.append(

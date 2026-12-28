@@ -40,12 +40,24 @@ jobs:
           key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: |
             jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: Verify directory, Search and JGit restart
+      - name: Build new modules and prerequisites
         run: |
           mvn -B -ntp -pl lucene-storage-hibernate-search,lucene-storage-hibernate-benchmarks -am \
-            -Dtest=DirectoryContractTest,DatabaseDirectoryTest,HibernateDirectoryProviderTest,GitDirectorySearchTest \
-            -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true package > "$RUNNER_TEMP/maven.log" 2>&1 || {
-              grep -E 'ERROR|Caused by:|Failures:|WARNING.*\.java' "$RUNNER_TEMP/maven.log" | tail -120
+            -DskipTests -Djacoco.skip=true -Djapicmp.skip=true install > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E "ERROR|WARNING|Caused by" "$RUNNER_TEMP/build.log" | tail -65 || true
+              tail -35 "$RUNNER_TEMP/build.log"
+              exit 1
+            }
+          grep -E 'WARNING.*\.java|BUILD SUCCESS' "$RUNNER_TEMP/build.log"
+          python3 .github/scripts/verify-module-boundaries.py
+          python3 .github/scripts/verify-bom-contract.py --report target/bom-report.json
+      - name: Verify directory, Search and JGit restart
+        run: |
+          mvn -B -ntp -fae -pl lucene-storage-hibernate,lucene-storage-hibernate-search verify > "$RUNNER_TEMP/maven.log" 2>&1 || {
+              grep -E 'ERROR|Caused by:|Failures:|WARNING|WARNING.*[Jj]avadoc' "$RUNNER_TEMP/maven.log" | tail -100 || true
+              for file in */target/surefire-reports/*.txt; do
+                if grep -qE 'Failures: [1-9]|Errors: [1-9]' "$file"; then head -90 "$file"; fi
+              done
               tail -35 "$RUNNER_TEMP/maven.log"
               exit 1
             }
@@ -60,6 +72,7 @@ jobs:
             }
           tail -24 "$RUNNER_TEMP/jmh.log"
       - name: Check standalone directory with Lucene 10
+        if: ${{ !cancelled() }}
         run: |
           mvn -B -ntp -pl lucene-storage-hibernate -Dlucene.version=10.4.0 clean test > "$RUNNER_TEMP/lucene10.log" 2>&1 || {
             tail -85 "$RUNNER_TEMP/lucene10.log"

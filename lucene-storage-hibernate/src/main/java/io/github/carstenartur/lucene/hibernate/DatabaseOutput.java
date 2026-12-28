@@ -47,7 +47,7 @@ final class DatabaseOutput extends IndexOutput {
 
   @Override
   public void writeByte(byte value) throws IOException {
-    ensureSpace();
+    ensureSpace(1);
     buffer[used++] = value;
     checksum.update(value);
   }
@@ -56,7 +56,7 @@ final class DatabaseOutput extends IndexOutput {
   public void writeBytes(byte[] data, int offset, int length) throws IOException {
     Objects.checkFromIndexSize(offset, length, data.length);
     while (length > 0) {
-      ensureSpace();
+      ensureSpace(length);
       int count = Math.min(length, buffer.length - used);
       System.arraycopy(data, offset, buffer, used, count);
       checksum.update(data, offset, count);
@@ -66,7 +66,7 @@ final class DatabaseOutput extends IndexOutput {
     }
   }
 
-  private void ensureSpace() throws IOException {
+  private void ensureSpace(int requested) throws IOException {
     if (closed) {
       throw new AlreadyClosedException("Closed output " + getName());
     }
@@ -74,7 +74,8 @@ final class DatabaseOutput extends IndexOutput {
       return;
     }
     if (used < blockSize) {
-      buffer = Arrays.copyOf(buffer, Math.min(blockSize, used * 2));
+      int needed = used + Math.min(requested, blockSize - used);
+      buffer = Arrays.copyOf(buffer, Math.min(blockSize, Math.max(needed, used * 2)));
       return;
     }
     pending.add(new IndexBlock(id, nextBlock++, buffer));

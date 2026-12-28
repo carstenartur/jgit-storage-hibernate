@@ -21,16 +21,24 @@ final class BlockCache {
   byte[] load(HibernateStore store, IndexFile file, long number, boolean sequential)
       throws IOException {
     var key = new IndexBlock.Key(file.fileId, number);
-    synchronized (blocks) {
-      byte[] cached = blocks.get(key);
-      if (cached != null) {
-        return cached;
-      }
-    }
     // Read ahead only after consecutive accesses. Do not evict the requested block on prefetch.
     long remaining = 1 + (file.fileSize - 1) / file.blockSize - number;
     long window = Math.min(capacity, 256 * 1024) / file.blockSize;
     int count = sequential ? (int) Math.max(1, Math.min(remaining, Math.min(8, window))) : 1;
+    if (capacity > 0) {
+      synchronized (blocks) {
+        byte[] cached = blocks.get(key);
+        if (cached != null) {
+          return cached;
+        }
+        for (int i = 1; i < count; i++) {
+          if (blocks.containsKey(new IndexBlock.Key(file.fileId, number + i))) {
+            count = i;
+            break;
+          }
+        }
+      }
+    }
     List<byte[]> loaded = store.readBlocks(file.fileId, number, count);
     if (loaded.size() != count) {
       throw new IOException("Incomplete block range for " + key);
@@ -40,6 +48,9 @@ final class BlockCache {
       if (loaded.get(i).length != Math.min(file.blockSize, file.fileSize - offset)) {
         throw new IOException("Invalid block length in " + file.fileId + " at " + offset);
       }
+    }
+    if (capacity == 0) {
+      return loaded.getFirst();
     }
     synchronized (blocks) {
       for (int i = count - 1; i >= 0; i--) {

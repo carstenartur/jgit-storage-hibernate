@@ -24,6 +24,7 @@ The documented release line is **0.12.2**. It publishes optional principal-bound
 |---|---|
 | Embed Git in a Java application | Use Core's public facade and normal JGit APIs. Follow the [library setup](#five-minute-production-setup) and [consumer guide](docs/consuming.md). |
 | Run a Git Smart HTTP endpoint | Use the published PostgreSQL-backed server image. Follow the [server quick start](#run-the-published-git-server-image) and [standalone server guide](jgit-storage-hibernate-server/README.md). |
+| Persist a Lucene index in the same relational database | Register the [Hibernate Directory mappings](lucene-storage-hibernate/README.md) with an existing Hibernate ORM factory or configure the [Hibernate Search adapter](lucene-storage-hibernate-search/README.md). Experimental, opt-in. |
 | Analyze repository history, source or architecture | Use [Search](jgit-storage-hibernate-search/README.md) for persistent history queries, [Java Analysis](jgit-storage-hibernate-java-analysis/README.md) for source and symbol history, or [Architecture](jgit-storage-hibernate-architecture/README.md) for versioned rules and drift reports. |
 
 ## Existing application integrations
@@ -170,6 +171,8 @@ Security and Smart HTTP have been published artifacts since `0.11.0`. The [datab
 | `jgit-storage-hibernate-core` | You need database-backed Git semantics and transaction-safe repository publication. | Versioned Flyway migrations for the supported databases |
 | `jgit-storage-hibernate-security` | You need principals/groups, repository/ref ACLs, local credentials or tokens, revocation and durable authorization/identity audit. | Own Flyway migrations for the supported databases; principal-bound direct-JGit enforcement |
 | `jgit-storage-hibernate-smart-http` | You expose authenticated clone, fetch and push through JGit Smart HTTP. | No schema; optional Servlet/JGit HTTP adapter over Core's final ref checks |
+| `lucene-storage-hibernate` | Embed a Lucene directory in an ORM application without JGit. | Hibernate mappings for files, blocks and locks |
+| `lucene-storage-hibernate-search` | Store Hibernate Search Lucene indexes in a database. | Uses the same directory mappings |
 | `jgit-storage-hibernate-search` | Users or services need repeated audit, reporting or content-search queries. | Versioned Flyway migrations for the supported databases |
 | `jgit-storage-hibernate-java-analysis` | You need to know which logical Java declaration changed and which versions are affected. | In-memory API supported; entity persistence incubating |
 | `jgit-storage-hibernate-architecture` | You need explainable architecture drift and decision provenance. | In-memory API supported; entity persistence incubating |

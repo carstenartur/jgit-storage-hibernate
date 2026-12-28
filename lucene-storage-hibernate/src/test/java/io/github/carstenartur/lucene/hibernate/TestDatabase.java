@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -25,6 +26,7 @@ final class TestDatabase implements DataSource {
     private final String user;
     private final String password;
     private final AtomicInteger connections = new AtomicInteger();
+    private final AtomicBoolean failOnce = new AtomicBoolean();
 
     private TestDatabase(String label, String url, String user, String password) {
         this.label = label;
@@ -78,6 +80,10 @@ final class TestDatabase implements DataSource {
         return configuration.buildSessionFactory();
     }
 
+    void failNextConnection() {
+        failOnce.set(true);
+    }
+
     int connections() {
         return connections.get();
     }
@@ -94,6 +100,9 @@ final class TestDatabase implements DataSource {
 
     @Override
     public Connection getConnection(String username, String secret) throws SQLException {
+        if (failOnce.compareAndSet(true, false)) {
+            throw new java.sql.SQLTransientConnectionException("Injected test connection failure", "08001");
+        }
         connections.incrementAndGet();
         return DriverManager.getConnection(url, username, secret);
     }
