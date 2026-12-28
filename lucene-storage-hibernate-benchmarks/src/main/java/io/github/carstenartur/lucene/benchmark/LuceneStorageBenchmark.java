@@ -28,6 +28,7 @@ import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Threads;
 import org.openjdk.jmh.annotations.Warmup;
 import org.openjdk.jmh.infra.BenchmarkParams;
+import org.openjdk.jmh.infra.IterationParams;
 
 /** Real Lucene searches, reader creation and committed batch replacement. */
 @BenchmarkMode(Mode.AverageTime)
@@ -97,6 +98,20 @@ public class LuceneStorageBenchmark {
             } catch (IOException | RuntimeException e) {
                 location.close();
                 throw e;
+            }
+        }
+
+        @Setup(Level.Iteration)
+        public void startIteration() {
+            if (PostgresReadMeter.ENABLED) {
+                PostgresReadMeter.reset();
+            }
+        }
+
+        @TearDown(Level.Iteration)
+        public void endIteration(IterationParams iteration) {
+            if (PostgresReadMeter.ENABLED) {
+                PostgresReadMeter.report(iteration.getType().name());
             }
         }
 

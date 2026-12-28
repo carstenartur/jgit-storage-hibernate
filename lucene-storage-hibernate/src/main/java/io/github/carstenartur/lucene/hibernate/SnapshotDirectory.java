@@ -108,7 +108,7 @@ final class SnapshotDirectory extends Directory {
     if (references.getAndUpdate(n -> n == 0 ? 0 : n + 1) == 0) {
       throw new AlreadyClosedException("Reader snapshot released");
     }
-    return new DatabaseInput("HibernateDirectory snapshot " + name, store, file, cache, this::release);
+    return new DatabaseInput(name, store, file, cache, this::release);
   }
 
   private void release() throws IOException {

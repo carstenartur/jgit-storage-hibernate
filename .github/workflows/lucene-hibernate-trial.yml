@@ -1,0 +1,123 @@
+name: Compare Lucene vector reads
+on:
+  push:
+    branches: [feature/lucene-database-directory]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_PASSWORD: localtest
+          POSTGRES_DB: lucene
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 5s --health-retries 10
+    env:
+      LUCENE_JDBC_URL: jdbc:postgresql://localhost:5432/lucene
+      LUCENE_JDBC_USER: postgres
+      LUCENE_JDBC_PASSWORD: localtest
+      LUCENE_PG_URL: jdbc:postgresql://localhost:5432/lucene
+      LUCENE_PG_USER: postgres
+      LUCENE_PG_PASSWORD: localtest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout storage baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ec00e0df0b180adc9d49018345087b9f2935a2da
+          path: baseline
+          persist-credentials: false
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: {distribution: temurin, java-version: '25'}
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Package baseline and current storage for the same harness
+        run: |
+          set -euo pipefail
+          mvn -B -ntp -q -f baseline/pom.xml -pl lucene-storage-hibernate -am -Dmaven.test.skip=true -Djacoco.skip=true package
+          mvn -B -ntp -q -pl lucene-storage-hibernate-benchmarks -am -Dmaven.test.skip=true -Djacoco.skip=true package
+      - name: Measure both revisions with the same 32 MiB cache on PostgreSQL
+        run: |
+          set -euo pipefail
+          harness="$PWD/lucene-storage-hibernate-benchmarks/target/benchmarks.jar"
+          status=0
+          export LUCENE_REFERENCE_PATH="$RUNNER_TEMP/vector-reference"
+          java -cp "$harness" io.github.carstenartur.lucene.benchmark.ReferenceIndex "$LUCENE_REFERENCE_PATH" 131072
+          sha256sum "$LUCENE_REFERENCE_PATH"/* > "$RUNNER_TEMP/reference.sha256"
+          (cd "$LUCENE_REFERENCE_PATH" && sha256sum * | sha256sum)
+          export LUCENE_TRACE_POSTGRES=true
+          run_trial() {
+            local variant="$1" test="$2" pattern="$3" jar files
+            shift 3
+            jar="$PWD/lucene-storage-hibernate/target/lucene-storage-hibernate-0.12.3-SNAPSHOT.jar"
+            if [[ "$variant" = old ]]; then
+              jar="$PWD/baseline/lucene-storage-hibernate/target/lucene-storage-hibernate-0.12.3-SNAPSHOT.jar"
+            fi
+            sha256sum --quiet -c "$RUNNER_TEMP/reference.sha256"
+            files="$RUNNER_TEMP/$arm-$variant-$test"
+            echo "BEGIN_TRIAL $arm $variant $test"
+            export LUCENE_EXPECTED_JAR_SHA256=$(sha256sum "$jar" | cut -d' ' -f1)
+            java -cp "$jar:$harness" org.openjdk.jmh.Main "$pattern" \
+              -foe true -t 1 -f 1 -p backend="$backend" -p documents=131072 \
+              -p cacheBytes="$cache" -p blockSize="$block" -p vectorQueries=8 \
+              -rf json -rff "$files.json" "$@" > "$files.log" 2>&1 || {
+                tail -50 "$files.log"
+                status=1
+                return
+              }
+            grep -E 'LUCENE_EVIDENCE|LUCENE_IO|^LuceneStorageBenchmark\.' "$files.log" || true
+            jq -c '.[] | {name: .benchmark, p: .params, unit: .primaryMetric.scoreUnit, mean: .primaryMetric.score, samples: .primaryMetric.rawData[0]}' "$files.json"
+          }
+          ss=(-bm ss -wi 3 -i 8)
+          backend=POSTGRES
+          block=32768
+          cache=33554432
+          export LUCENE_REQUIRE_OVERSIZE=true
+          arm=delayed
+          export LUCENE_MIN_RTT_MS=1.5
+          pid=$(docker inspect -f '{{.State.Pid}}' "${{ job.services.postgres.id }}")
+          if sudo nsenter --target "$pid" --net tc qdisc add dev eth0 root netem delay 2ms; then
+            trap 'sudo nsenter --target "$pid" --net tc qdisc del dev eth0 root' EXIT
+          else
+            docker run -d --name pg-delay --network "${{ job.services.postgres.network }}" \
+              -p 127.0.0.1:8474:8474 -p 127.0.0.1:15432:15432 ghcr.io/shopify/toxiproxy:2.12.0
+            curl -fsS --retry 5 --retry-connrefused -H "Content-Type: application/json" -d '{"name":"pg","listen":"0.0.0.0:15432","upstream":"postgres:5432"}' http://127.0.0.1:8474/proxies
+            curl -fsS -H "Content-Type: application/json" -d '{"name":"delay","type":"latency","stream":"downstream","attributes":{"latency":2}}' http://127.0.0.1:8474/proxies/pg/toxics
+            export LUCENE_PG_URL=jdbc:postgresql://localhost:15432/lucene
+          fi
+          run_trial old first '.*knn$' "${ss[@]}" -p snapshot=true
+          run_trial new first '.*knn$' "${ss[@]}" -p snapshot=true
+          run_trial new second '.*knn$' "${ss[@]}" -p snapshot=true
+          run_trial old second '.*knn$' "${ss[@]}" -p snapshot=true
+          sha256sum --quiet -c "$RUNNER_TEMP/reference.sha256"
+          exit "$status"
+      - name: Verify the directory and cache on Lucene 9 and Lucene 10
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          for version in 9.12.3 10.4.0; do
+            echo "Testing Lucene $version"
+            log="$RUNNER_TEMP/$version.log"
+            mvn -B -ntp -pl lucene-storage-hibernate -Dlucene.version="$version" clean verify > "$log" 2>&1 || {
+              status=1
+              grep -E 'ERROR|AssertionFailed|Caused by' "$log" | tail -50 || true
+              tail -15 "$log"
+            }
+            grep -E 'Tests run:|coverage checks|BUILD SUCCESS|BUILD FAILURE|WARNING.*\.java' "$log" || true
+          done
+          exit "$status"

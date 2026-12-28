@@ -21,18 +21,20 @@ final class DatabaseInput extends BufferedIndexInput {
   private final long start;
   private final long size;
   private final AtomicBoolean released;
+  private final boolean vector;
   private Closeable releasePin;
   private long current = -1;
   private byte[] data;
 
-  DatabaseInput(String description, HibernateStore store, IndexFile file, BlockCache cache,
+  DatabaseInput(String name, HibernateStore store, IndexFile file, BlockCache cache,
       Closeable releasePin) {
-    this(description, store, file, cache, 0, file.fileSize, new AtomicBoolean());
+    this("HibernateDirectory input " + name, store, file, cache, 0, file.fileSize,
+        new AtomicBoolean(), vectorFile(name));
     this.releasePin = releasePin;
   }
 
   private DatabaseInput(String description, HibernateStore store, IndexFile file, BlockCache cache,
-      long start, long size, AtomicBoolean released) {
+      long start, long size, AtomicBoolean released, boolean vector) {
     super(description, Math.min(BUFFER_SIZE, file.blockSize));
     this.store = store;
     this.file = file;
@@ -40,6 +42,13 @@ final class DatabaseInput extends BufferedIndexInput {
     this.start = start;
     this.size = size;
     this.released = released;
+    this.vector = vector;
+  }
+
+  // Lucene passes the logical entry name to slice() for compound files. Unknown
+  // codecs use the ordinary block path. The hint affects I/O only, never decoding.
+  private static boolean vectorFile(String name) {
+    return name != null && (name.endsWith(".vec") || name.endsWith(".vex") || name.endsWith(".veq"));
   }
 
   @Override
@@ -72,13 +81,24 @@ final class DatabaseInput extends BufferedIndexInput {
       long number = absolute / file.blockSize;
       int offset = (int) (absolute % file.blockSize);
       if (number != current) {
-        data = cache.load(store, file, number, current >= 0 && current + 1 == number);
+        data = cache.load(store, file, number, access(number));
         current = number;
       }
       int count = Math.min(target.remaining(), data.length - offset);
       target.put(data, offset, count);
       absolute += count;
     }
+  }
+
+  private BlockCache.Access access(long number) {
+    // Leave the first read (often just a codec header) and linear scans alone.
+    if (current < 0) {
+      return BlockCache.Access.SINGLE;
+    }
+    if (number == current + 1) {
+      return BlockCache.Access.SEQUENTIAL;
+    }
+    return vector ? BlockCache.Access.VECTOR : BlockCache.Access.SINGLE;
   }
 
   @Override
@@ -101,7 +121,7 @@ final class DatabaseInput extends BufferedIndexInput {
       throw new IllegalArgumentException("Invalid slice in " + this);
     }
     return new DatabaseInput(getFullSliceDescription(description), store, file, cache,
-        start + offset, length, released);
+        start + offset, length, released, vector || vectorFile(description));
   }
 
   @Override

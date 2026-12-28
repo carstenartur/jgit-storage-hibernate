@@ -169,7 +169,7 @@ public final class HibernateDirectory extends Directory {
     IndexFile file = store.open(name);
     String description = "HibernateDirectory input " + name;
     if (file.fileSize > file.blockSize) {
-      return new DatabaseInput(description, store, file, cache, () -> store.release(file.fileId));
+      return new DatabaseInput(name, store, file, cache, () -> store.release(file.fileId));
     }
     return inlineInput(name, file.fileSize, file.inlineData);
   }

@@ -8,9 +8,21 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-/** Bounded LRU by payload bytes. Never perform ORM work while holding the cache monitor. */
+/**
+ * Byte-bounded LRU shared by ordinary blocks and aligned vector windows. A window is
+ * promoted and evicted as a unit, so a seek cannot leave scattered holes to refill.
+ * No ORM operation runs under the cache monitor.
+ */
 final class BlockCache {
-  private final LinkedHashMap<IndexBlock.Key, byte[]> blocks = new LinkedHashMap<>(16, 0.75f, true);
+  private static final int MAX_VECTOR_BLOCKS = 16;
+  private static final int MAX_VECTOR_BYTES = 512 * 1024;
+
+  enum Access { SINGLE, SEQUENTIAL, VECTOR }
+
+  private record Key(String id, long first, boolean window) {}
+  private record Page(byte[][] blocks, int bytes) {}
+
+  private final LinkedHashMap<Key, Page> pages = new LinkedHashMap<>(16, 0.75f, true);
   private final long capacity;
   private long used;
 
@@ -18,58 +30,103 @@ final class BlockCache {
     this.capacity = capacity;
   }
 
-  byte[] load(HibernateStore store, IndexFile file, long number, boolean sequential)
-      throws IOException {
-    var key = new IndexBlock.Key(file.fileId, number);
-    // Read ahead only after consecutive accesses. Do not evict the requested block on prefetch.
-    long remaining = 1 + (file.fileSize - 1) / file.blockSize - number;
-    long window = Math.min(capacity, 256 * 1024) / file.blockSize;
-    int count = sequential ? (int) Math.max(1, Math.min(remaining, Math.min(8, window))) : 1;
+  byte[] load(HibernateStore store, IndexFile file, long number, Access access) throws IOException {
+    // All views of one immutable file agree on the grid, even after a rename. Limit
+    // speculative reads to 1/16 of the cache so small caches retain independent pages.
+    int width = Math.clamp(Math.min(capacity / 16, MAX_VECTOR_BYTES) / file.blockSize,
+        1, MAX_VECTOR_BLOCKS);
+    long total = 1 + (file.fileSize - 1) / file.blockSize;
+    boolean vectorSeek = access == Access.VECTOR;
+    long first = vectorSeek ? number - number % width : number;
+    int count = (int) Math.min(total - first, vectorSeek ? width : 1);
     if (capacity > 0) {
-      synchronized (blocks) {
-        byte[] cached = blocks.get(key);
+      synchronized (pages) {
+        byte[] cached = lookup(file.fileId, number, width);
         if (cached != null) {
           return cached;
         }
-        for (int i = 1; i < count; i++) {
-          if (blocks.containsKey(new IndexBlock.Key(file.fileId, number + i))) {
-            count = i;
-            break;
+        if (access == Access.SEQUENTIAL) {
+          long limit = Math.min(8, Math.min(capacity, 256 * 1024) / file.blockSize);
+          while (count < limit && count < total - first
+              && lookup(file.fileId, first + count, width) == null) {
+            count++;
           }
         }
       }
     }
-    List<byte[]> loaded = store.readBlocks(file.fileId, number, count);
-    if (loaded.size() != count) {
-      throw new IOException("Incomplete block range for " + key);
-    }
-    for (int i = 0; i < count; i++) {
-      long offset = (number + i) * file.blockSize;
-      if (loaded.get(i).length != Math.min(file.blockSize, file.fileSize - offset)) {
-        throw new IOException("Invalid block length in " + file.fileId + " at " + offset);
-      }
-    }
-    if (capacity == 0) {
-      return loaded.getFirst();
-    }
-    synchronized (blocks) {
-      for (int i = count - 1; i >= 0; i--) {
-        byte[] data = loaded.get(i);
-        if (data.length <= capacity
-            && blocks.putIfAbsent(new IndexBlock.Key(file.fileId, number + i), data) == null) {
-          used += data.length;
+
+    List<byte[]> loaded = store.readBlocks(file.fileId, first, count);
+    int bytes = validate(file, first, count, loaded);
+    if (capacity > 0) {
+      synchronized (pages) {
+        if (vectorSeek && count > 1) {
+          // A compound file can also be accessed as ordinary blocks. Replace any
+          // earlier singletons and let a concurrently fetched window win.
+          Key key = new Key(file.fileId, first, true);
+          if (pages.get(key) == null) {
+            for (int i = 0; i < count; i++) {
+              Page prior = pages.remove(new Key(file.fileId, first + i, false));
+              if (prior != null) {
+                used -= prior.bytes();
+              }
+            }
+            put(key, new Page(loaded.toArray(byte[][]::new), bytes));
+          }
+        } else {
+          // Make the requested block the most recent, after its sequential lookahead.
+          for (int i = count - 1; i >= 0; i--) {
+            byte[] data = loaded.get(i);
+            if (data.length <= capacity && lookup(file.fileId, first + i, width) == null) {
+              put(new Key(file.fileId, first + i, false), new Page(new byte[][] {data}, data.length));
+            }
+          }
         }
       }
-      while (used > capacity) {
-        used -= blocks.pollFirstEntry().getValue().length;
+    }
+    return loaded.get((int) (number - first));
+  }
+
+  // Access to the map and its byte counter is always synchronized on pages.
+  private byte[] lookup(String id, long number, int width) {
+    if (width > 1) {
+      int offset = (int) (number % width);
+      Page window = pages.get(new Key(id, number - offset, true));
+      if (window != null) {
+        return window.blocks()[offset];
       }
     }
-    return loaded.getFirst();
+    Page single = pages.get(new Key(id, number, false));
+    return single == null ? null : single.blocks()[0];
+  }
+
+  private void put(Key key, Page page) {
+    while (used > capacity - page.bytes()) {
+      used -= pages.pollFirstEntry().getValue().bytes();
+    }
+    pages.put(key, page);
+    used += page.bytes();
+  }
+
+  private static int validate(IndexFile file, long first, int count, List<byte[]> loaded)
+      throws IOException {
+    if (loaded.size() != count) {
+      throw new IOException("Incomplete block range for " + file.fileId + " at " + first);
+    }
+    int bytes = 0;
+    for (int i = 0; i < count; i++) {
+      long offset = (first + i) * file.blockSize;
+      int length = loaded.get(i).length;
+      if (length != Math.min(file.blockSize, file.fileSize - offset)) {
+        throw new IOException("Invalid block length in " + file.fileId + " at " + offset);
+      }
+      bytes += length;
+    }
+    return bytes;
   }
 
   void clear() {
-    synchronized (blocks) {
-      blocks.clear();
+    synchronized (pages) {
+      pages.clear();
       used = 0;
     }
   }

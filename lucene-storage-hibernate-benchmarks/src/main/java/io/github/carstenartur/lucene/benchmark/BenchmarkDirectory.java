@@ -61,6 +61,9 @@ record BenchmarkDirectory(Directory directory, Path path, HikariDataSource pool,
         HibernateDirectory.mappedClasses().forEach(orm::addAnnotatedClass);
         orm.setProperty(AvailableSettings.HBM2DDL_AUTO, backend.equals("H2") ? "create-drop" : "update");
         orm.setProperty(AvailableSettings.STATEMENT_BATCH_SIZE, 32);
+        if (backend.equals("POSTGRES")) {
+            PostgresReadMeter.configure(config, orm);
+        }
         HikariDataSource pool = new HikariDataSource(config);
         try {
             if (backend.equals("POSTGRES")) {

@@ -100,7 +100,7 @@ final class IndexFixture {
     static void populateAndVerify(Directory target, ReaderOpener opener, LuceneStorageBenchmark.Parameters options,
             Query[] text, Query[] vectors, boolean checkVectors) throws IOException {
         try (Directory source = new ByteBuffersDirectory()) {
-            write(source, documents(options.documents), 0);
+            ReferenceIndex.populate(source, options.documents);
             for (String file : source.listAll()) {
                 target.copyFrom(source, file, file, IOContext.DEFAULT);
             }
