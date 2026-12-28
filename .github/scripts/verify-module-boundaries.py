@@ -189,7 +189,7 @@ def _check_internal_boundaries(modules: dict[str, Module], edges: dict[str, set[
     # Benchmarks are evidence tooling, never a production capability. Diagnose this before the
     # generic layering rule so the failure explains the architectural reason for the rejection.
     for source, targets in edges.items():
-        if BENCHMARKS in targets and source != BENCHMARKS:
+        if targets & {BENCHMARKS, DIRECTORY_BENCHMARKS} and source not in {BENCHMARKS, DIRECTORY_BENCHMARKS}:
             raise BoundaryError(f"{source} must never depend on the benchmark module in production")
 
     smart_http_security = [

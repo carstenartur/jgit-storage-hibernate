@@ -19,6 +19,7 @@ import io.github.carstenartur.jgit.storage.hibernate.search.entity.GitCommitInde
 import io.github.carstenartur.jgit.storage.hibernate.search.service.CommitHistoryQuery;
 import io.github.carstenartur.jgit.storage.hibernate.search.service.CommitIndexer;
 import io.github.carstenartur.jgit.storage.hibernate.search.service.GitHistorySearchService;
+import io.github.carstenartur.lucene.hibernate.HibernateDirectory;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.time.Instant;
@@ -27,6 +28,16 @@ import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
 import javax.sql.DataSource;
+import org.apache.lucene.analysis.standard.StandardAnalyzer;
+import org.apache.lucene.document.Document;
+import org.apache.lucene.document.Field;
+import org.apache.lucene.document.StringField;
+import org.apache.lucene.index.DirectoryReader;
+import org.apache.lucene.index.IndexWriter;
+import org.apache.lucene.index.IndexWriterConfig;
+import org.apache.lucene.index.Term;
+import org.apache.lucene.search.IndexSearcher;
+import org.apache.lucene.search.TermQuery;
 import org.eclipse.jgit.lib.CommitBuilder;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.FileMode;
@@ -44,6 +55,41 @@ import org.junit.jupiter.api.Test;
 class GitDirectorySearchTest {
   private static final String REPOSITORY = "history";
   private static final String BRANCH = "refs/heads/main";
+
+  /** Entry point for the read-only container test without a test runner writing reports. */
+  public static void main(String[] args) throws Exception {
+    var test = new GitDirectorySearchTest();
+    test.coreAndDirectLuceneShareOneExistingSessionFactory();
+    test.reopensCommitAndFindsChangedFileContentsWithoutReindexing();
+  }
+
+  @Test
+  void coreAndDirectLuceneShareOneExistingSessionFactory() throws Exception {
+    JdbcDataSource source = new JdbcDataSource();
+    source.setURL("jdbc:h2:mem:" + UUID.randomUUID());
+    Properties settings = new Properties();
+    settings.put("hibernate.connection.datasource", source);
+    settings.put("hibernate.hbm2ddl.auto", "create-drop");
+    settings.put("hibernate.search.enabled", "false");
+    try (Connection keepAlive = source.getConnection();
+        var orm = new HibernateSessionFactoryProvider(settings, HibernateDirectory.mappedClasses());
+        var storage = open(orm)) {
+      ObjectId revision = commit(storage.repository());
+      try (var index = new HibernateDirectory(orm.getSessionFactory(), REPOSITORY);
+          var analyzer = new StandardAnalyzer();
+          var writer = new IndexWriter(index, new IndexWriterConfig(analyzer))) {
+        Document document = new Document();
+        document.add(new StringField("commit", revision.name(), Field.Store.YES));
+        writer.addDocument(document);
+      }
+      try (var index = new HibernateDirectory(orm.getSessionFactory(), REPOSITORY);
+          var reader = DirectoryReader.open(index)) {
+        var head = storage.repository().resolve(BRANCH);
+        assertEquals(revision, head);
+        assertEquals(1, new IndexSearcher(reader).count(new TermQuery(new Term("commit", head.name()))));
+      }
+    }
+  }
 
   @Test
   void reopensCommitAndFindsChangedFileContentsWithoutReindexing() throws Exception {

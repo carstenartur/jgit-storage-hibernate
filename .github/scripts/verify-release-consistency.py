@@ -114,7 +114,10 @@ def root_project_version(errors: list[str]) -> tuple[str, str]:
 
 
 def module_pom_paths() -> list[Path]:
-    return sorted(Path(".").glob("jgit-storage-hibernate-*/pom.xml"))
+    return sorted([
+        *Path(".").glob("jgit-storage-hibernate-*/pom.xml"),
+        *Path(".").glob("lucene-storage-hibernate*/pom.xml"),
+    ])
 
 
 def verify_module_poms(project_version: str, errors: list[str]) -> None:
@@ -169,7 +172,7 @@ def verify_project_dependencies(project_version: str, errors: list[str]) -> None
             ).strip()
 
             if group_id != PROJECT_GROUP_ID or not artifact_id.startswith(
-                PROJECT_ARTIFACT_PREFIX
+                (PROJECT_ARTIFACT_PREFIX, "lucene-storage-hibernate")
             ):
                 continue
             if version and version not in allowed_expressions and version != project_version:
