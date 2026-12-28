@@ -9,12 +9,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
- * Byte-bounded LRU shared by ordinary blocks and aligned vector windows. A window is
+ * Byte-bounded cache shared by ordinary blocks and aligned vector windows. A window is
  * promoted and evicted as a unit, so a seek cannot leave scattered holes to refill.
  * No ORM operation runs under the cache monitor.
  */
 final class BlockCache {
   private static final int MAX_VECTOR_BLOCKS = 16;
+  private static final int VICTIM_SCAN_LIMIT = 64;
+  private static final int AGE_INTERVAL = 8;
   private static final int MAX_VECTOR_BYTES = 512 * 1024;
 
   enum Access { SINGLE, SEQUENTIAL, VECTOR }
@@ -25,6 +27,7 @@ final class BlockCache {
   private final LinkedHashMap<Key, Page> pages = new LinkedHashMap<>(16, 0.75f, true);
   private final long capacity;
   private long used;
+  private int vectorEvictions;
 
   BlockCache(long capacity) {
     this.capacity = capacity;
@@ -101,10 +104,34 @@ final class BlockCache {
 
   private void put(Key key, Page page) {
     while (used > capacity - page.bytes()) {
-      used -= pages.pollFirstEntry().getValue().bytes();
+      used -= evict(key).bytes();
     }
     pages.put(key, page);
     used += page.bytes();
+  }
+
+  /**
+   * KNN visits one segment after another. Pure LRU can evict the entire next segment
+   * just before a repeated search reaches it. During a run of accesses to one file,
+   * prefer a vector window from the most recently visited other file. Bound the
+   * scan and periodically evict the oldest entry so obsolete generations age out.
+   */
+  private Page evict(Key incoming) {
+    if (incoming.window() && pages.firstEntry().getKey().window()
+        && pages.lastEntry().getKey().id().equals(incoming.id())
+        && ++vectorEvictions % AGE_INTERVAL != 0) {
+      var recent = pages.reversed().entrySet().iterator();
+      for (int i = 0; i < VICTIM_SCAN_LIMIT && recent.hasNext(); i++) {
+        var entry = recent.next();
+        Key key = entry.getKey();
+        if (key.window() && !key.id().equals(incoming.id())) {
+          Page victim = entry.getValue();
+          recent.remove();
+          return victim;
+        }
+      }
+    }
+    return pages.pollFirstEntry().getValue();
   }
 
   private static int validate(IndexFile file, long first, int count, List<byte[]> loaded)
@@ -128,6 +155,7 @@ final class BlockCache {
     synchronized (pages) {
       pages.clear();
       used = 0;
+      vectorEvictions = 0;
     }
   }
 }

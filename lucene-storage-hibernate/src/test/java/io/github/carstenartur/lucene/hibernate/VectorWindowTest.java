@@ -7,6 +7,7 @@ package io.github.carstenartur.lucene.hibernate;
 import static org.apache.lucene.store.IOContext.DEFAULT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.util.Random;
@@ -101,6 +102,41 @@ final class VectorWindowTest {
           check(small, quantized, 0, number);
         }
         assertEquals(6, db.connections() - start);
+      }
+    }
+  }
+
+  @ParameterizedTest
+  @MethodSource("databases")
+  void repeatedSegmentSweepDoesNotEvictAllUpcomingWindows(TestDatabase db) throws Exception {
+    try (var sessions = db.openFactory();
+        var directory = new HibernateDirectory(sessions, "sweep", BLOCK, CACHE)) {
+      byte[][] expected = new byte[4][];
+      for (int i = 0; i < 4; i++) {
+        expected[i] = write(directory, "s" + i + ".vec");
+      }
+      try (var a = directory.openInput("s0.vec", DEFAULT);
+          var b = directory.openInput("s1.vec", DEFAULT);
+          var c = directory.openInput("s2.vec", DEFAULT);
+          var d = directory.openInput("s3.vec", DEFAULT)) {
+        IndexInput[] inputs = {a, b, c, d};
+        // Twenty windows compete for sixteen slots. LRU misses on every cyclic access.
+        for (int round = 0; round < 3; round++) {
+          int start = db.connections();
+          for (int i = 0; i < inputs.length; i++) {
+            if (round == 0) {
+              check(inputs[i], expected[i], 0, 0);
+            }
+            for (int block = 2; block < 20; block += 4) {
+              check(inputs[i], expected[i], 0, block);
+            }
+          }
+          if (round > 0) {
+            int misses = db.connections() - start;
+            assertTrue(misses > 0 && misses < 20,
+                "Expected reuse within the fixed cache, got " + misses + " misses");
+          }
+        }
       }
     }
   }

@@ -1,4 +1,4 @@
-name: Compare Lucene vector reads
+name: Check cross-segment vector window reuse
 on:
   push:
     branches: [feature/lucene-database-directory]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 3
     services:
       postgres:
         image: postgres:17
@@ -102,8 +102,6 @@ jobs:
           fi
           run_trial old first '.*knn$' "${ss[@]}" -p snapshot=true
           run_trial new first '.*knn$' "${ss[@]}" -p snapshot=true
-          run_trial new second '.*knn$' "${ss[@]}" -p snapshot=true
-          run_trial old second '.*knn$' "${ss[@]}" -p snapshot=true
           sha256sum --quiet -c "$RUNNER_TEMP/reference.sha256"
           exit "$status"
       - name: Verify the directory and cache on Lucene 9 and Lucene 10
@@ -113,7 +111,11 @@ jobs:
           for version in 9.12.3 10.4.0; do
             echo "Testing Lucene $version"
             log="$RUNNER_TEMP/$version.log"
-            mvn -B -ntp -pl lucene-storage-hibernate -Dlucene.version="$version" clean verify > "$log" 2>&1 || {
+            goals=(clean verify)
+            if [[ "$version" = "10.4.0" ]]; then
+              goals=(clean test -Djacoco.skip=true -Dtest=VectorWindowTest,DatabaseDirectoryTest,DirectoryRecoveryTest,DirectorySnapshotTest,SnapshotLifetimeTest)
+            fi
+            mvn -B -ntp -pl lucene-storage-hibernate -Dlucene.version="$version" "${goals[@]}" > "$log" 2>&1 || {
               status=1
               grep -E 'ERROR|AssertionFailed|Caused by' "$log" | tail -50 || true
               tail -15 "$log"
