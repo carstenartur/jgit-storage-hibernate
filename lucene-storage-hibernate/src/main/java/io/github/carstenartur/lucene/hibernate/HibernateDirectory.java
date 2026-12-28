@@ -119,21 +119,14 @@ public final class HibernateDirectory extends Directory {
     long size;
     byte[] inline = null;
     var chunks = new ArrayList<byte[]>();
+    DatabaseOutput staged = null;
     try (IndexInput input = from.openInput(source, IOContext.READONCE)) {
       size = input.length();
       if (size > Math.min(4L << 20, 128L * blockSize)) {
         // Keep the original input generation even if the source is renamed concurrently.
-        try (var output = new DatabaseOutput(store, destination, blockSize)) {
-          try {
-            output.copyBytes(input, size);
-          } catch (IOException | RuntimeException failure) {
-            output.cancel(failure);
-            throw failure;
-          }
-        }
-        return;
-      }
-      if (size <= blockSize) {
+        staged = new DatabaseOutput(store, destination, blockSize);
+        staged.copyBytes(input, size);
+      } else if (size <= blockSize) {
         inline = new byte[(int) size];
         input.readBytes(inline, 0, inline.length);
       } else {
@@ -143,8 +136,18 @@ public final class HibernateDirectory extends Directory {
           chunks.add(bytes);
         }
       }
+    } catch (IOException | RuntimeException | Error failure) {
+      if (staged != null) {
+        staged.cancel(failure);
+      }
+      throw failure;
     }
-    store.insertCopy(destination, blockSize, size, inline, chunks);
+    // A source close can itself fail (e.g. while releasing a pin). Publish only after success.
+    if (staged == null) {
+      store.insertCopy(destination, blockSize, size, inline, chunks);
+    } else {
+      staged.close();
+    }
   }
 
   @Override

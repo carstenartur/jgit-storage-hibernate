@@ -93,7 +93,7 @@ final class DirectorySnapshotTest {
         }
     }
 
-    private static BytesRef replaceIndex(Directory directory, int seed) throws IOException {
+    static BytesRef replaceIndex(Directory directory, int seed) throws IOException {
         byte[] bytes = new byte[10 * BLOCK + 17];
         new Random(seed).nextBytes(bytes); // Incompressible stored field forces on-demand block reads.
         IndexWriterConfig config = new IndexWriterConfig().setOpenMode(IndexWriterConfig.OpenMode.CREATE)
@@ -130,7 +130,7 @@ final class DirectorySnapshotTest {
                 "select count(b) from LhdBlock b", Long.class).getSingleResult());
     }
 
-    private static void assertNoFilesOrBlocks(SessionFactory sessions) {
+    static void assertNoFilesOrBlocks(SessionFactory sessions) {
         long files = sessions.fromStatelessSession(session -> session.createSelectionQuery(
                 "select count(f) from LhdFile f", Long.class).getSingleResult());
         assertEquals(0, files);

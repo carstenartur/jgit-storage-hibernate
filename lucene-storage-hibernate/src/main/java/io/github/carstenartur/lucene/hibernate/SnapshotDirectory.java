@@ -53,10 +53,25 @@ final class SnapshotDirectory extends Directory {
           directory.close();
         } catch (IOException cleanup) {
           failure.addSuppressed(cleanup);
+          throw failure;
+        }
+        // Under locking READ COMMITTED a concurrent commit can move behind a scanning
+        // cursor. Lucene sometimes wraps a missing segment in CorruptIndexException.
+        if (attempt < 3 && failure instanceof IOException && missingFile(failure)) {
+          continue;
         }
         throw failure;
       }
     }
+  }
+
+  private static boolean missingFile(Throwable error) {
+    for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+      if (cause instanceof NoSuchFileException || cause instanceof java.io.FileNotFoundException) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @Override

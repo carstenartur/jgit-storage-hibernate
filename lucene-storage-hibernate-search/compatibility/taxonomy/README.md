@@ -13,7 +13,7 @@ cd ../Taxonomy
 test "$(git rev-parse HEAD)" = "ac57641f031b2ef759d1a64562b5dbccd6ea6444"
 git apply --check "$overlay"
 git apply "$overlay"
-mvn -B -ntp -pl taxonomy-workspace -am -Dtaxonomy.frontend.skip=true \
+sh ./mvnw -B -ntp -pl taxonomy-workspace -am -Dtaxonomy.frontend.skip=true \
   -Dtest='CommitIndexSearchRestartTest#reusesDatabaseIndexAfterRestart' \
   -Dsurefire.failIfNoSpecifiedTests=false test
 grep -F 'name="reusesDatabaseIndexAfterRestart"' \

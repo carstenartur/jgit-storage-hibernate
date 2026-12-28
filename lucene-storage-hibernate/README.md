@@ -31,6 +31,31 @@ With a plain Hibernate `Configuration`, use
 `HibernateDirectory.mappedClasses().forEach(configuration::addAnnotatedClass)`.
 Create one long-lived directory per active namespace. Reuse an `IndexSearcher` and refresh the reader with `DirectoryReader.openIfChanged` or `SearcherManager`. The [adapter for Hibernate Search](../lucene-storage-hibernate-search/README.md) handles per-index and per-shard namespaces during Search bootstrap. Existing Git storage and search defaults remain unchanged.
 
+## Choose how to open a reader
+
+For a fixed view of a commit, use the batched reader.
+
+```java
+try (var reader = directory.openReader()) {
+  var searcher = new org.apache.lucene.search.IndexSearcher(reader);
+  return searcher.search(query, 10);
+}
+```
+
+This opt-in path reads file metadata in one transaction. It fetches up to 4 MiB of
+inline data, then pins the remaining immutable generations in groups of up to
+256 IDs. The 4 MiB allowance is per snapshot and separate from the block cache.
+Opening the index can still load data blocks on demand. A concurrent delete
+that wins the race to a generation causes a fresh capture, up to three attempts.
+The snapshot holds all pinned files in that namespace, including files outside the
+selected commit. Close the reader promptly. A retained leaf or an independent
+block input can delay release of the group.
+
+A snapshot sees a fixed directory listing. Open another snapshot to see a later
+commit. For incremental refresh, use Lucene's ordinary `DirectoryReader.open(directory)`
+or `SearcherManager` on the live directory. The Hibernate Search adapter uses
+the live directory.
+
 ## Reuse a reader across requests
 
 Opening a reader performs metadata lookups and pins large files. Keep one manager for the lifetime of the read service. Refresh after commits or on a schedule appropriate for the application. Acquiring a searcher does not poll the database for changes.
@@ -50,6 +75,30 @@ try {
 ```
 
 Call `readers.maybeRefreshBlocking()` from the refresh handler. Existing requests keep their old reader until release. A separate process needs a commit notification or polling schedule. See the [integration tests](src/test/java/io/github/carstenartur/lucene/hibernate/DatabaseDirectoryTest.java) for the connection counter, namespace isolation and refresh behavior.
+
+## Batch complete files on the write path
+
+An application can wrap the directory for one writer in Lucene's
+`NRTCachingDirectory`. The two size settings below are Lucene's admission
+thresholds for a flush or merge and the total cache, in MiB. Budget this
+memory separately from the reader cache. The wrapper owns its delegate.
+
+```java
+try (var output = new org.apache.lucene.store.NRTCachingDirectory(
+         new HibernateDirectory(factory, "history-main"), 8, 16);
+     var writer = new IndexWriter(output, new IndexWriterConfig(analyzer))) {
+  writer.addDocuments(batch);
+  writer.commit();
+}
+```
+
+Lucene flushes complete cached files through `copyFrom`. Files up to the
+smaller of 4 MiB and 128 blocks publish in one transaction. The target metadata
+and any block batches commit together. Larger copies stream through the
+unpublished staging path. A read or source-close failure cancels staging.
+Ordinary `createOutput` still reserves a name immediately. Deleting an unpinned
+generation normally needs one SQL statement. Pinned files stay available to
+their readers after unlinking.
 
 ## Storage contract
 
