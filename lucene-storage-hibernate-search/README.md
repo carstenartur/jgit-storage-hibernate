@@ -59,8 +59,16 @@ not certify a rolling upgrade between Lucene major versions.
 mvn -B -ntp -pl lucene-storage-hibernate-search -am clean test \
   -Dhibernate-search.lucene-backend-artifact=hibernate-search-backend-lucene-next \
   -Dlucene.version=10.4.0 -Dsurefire.failIfNoSpecifiedTests=false \
-  -Dtest=DirectoryContractTest,DatabaseDirectoryTest,DirectoryRecoveryTest,HibernateDirectoryProviderTest,GitDirectorySearchTest
+  -Dtest=DirectoryContractTest,DatabaseDirectoryTest,DirectoryRecoveryTest,DirectorySnapshotTest,CopyTransactionTest,SnapshotLifetimeTest,HibernateDirectoryProviderTest,GitDirectorySearchTest
 ```
+
+## Taxonomy workspace
+
+The [reproducible consumer test](compatibility/taxonomy/README.md) runs
+Taxonomy's commit history search against the provider on persistent HSQLDB.
+It checks both workspaces after a restart, including negative searches across
+workspace boundaries and the rebuild counter. The overlay uses the application's
+Lucene 9.12.3 and configures the provider only in the test fixture.
 
 ## Operating boundaries
 

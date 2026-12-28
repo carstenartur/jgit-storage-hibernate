@@ -2,6 +2,11 @@
 
 The [test overlay](restart.patch) is pinned to [Taxonomy ac57641f](https://github.com/carstenartur/Taxonomy/commit/ac57641f031b2ef759d1a64562b5dbccd6ea6444). It adds one method to the consumer's existing `CommitIndexSearchRestartTest` and one test-scoped dependency on the local adapter snapshot. The consumer keeps its own Spring Boot, ORM, Hibernate Search 8.4.2.Final, Lucene 9.12.3 and JGit storage 0.12.2 configuration. No application defaults change.
 
+[Run 52331884979](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52331884979)
+passed this test on JDK 25 with [the storage revision f7b31a97](https://github.com/carstenartur/jgit-storage-hibernate/commit/f7b31a97358d7a9e090f38da4a8bded2ddc73278).
+The patch was applied only in a disposable checkout. Taxonomy's default
+configuration and the Taxonomy repository are unchanged.
+
 Use JDK 25, Maven 3.9 or later and a fresh, disposable checkout of Taxonomy. Start from the root of jgit-storage-hibernate. Both builds must use the same local Maven repository.
 
 ```sh

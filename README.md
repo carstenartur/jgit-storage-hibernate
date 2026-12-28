@@ -172,10 +172,11 @@ Security and Smart HTTP have been published artifacts since `0.11.0`. The [datab
 | `jgit-storage-hibernate-security` | You need principals/groups, repository/ref ACLs, local credentials or tokens, revocation and durable authorization/identity audit. | Own Flyway migrations for the supported databases; principal-bound direct-JGit enforcement |
 | `jgit-storage-hibernate-smart-http` | You expose authenticated clone, fetch and push through JGit Smart HTTP. | No schema; optional Servlet/JGit HTTP adapter over Core's final ref checks |
 | `lucene-storage-hibernate` | Embed a Lucene directory in an ORM application without JGit. | Hibernate mappings for files, blocks and locks |
-| `lucene-storage-hibernate-search` | Store Hibernate Search Lucene indexes in a database. | Uses the same directory mappings |
+| `lucene-storage-hibernate-search` | Store Hibernate Search Lucene indexes in a database. | Uses the same directory mappings. See the [Taxonomy restart test](lucene-storage-hibernate-search/compatibility/taxonomy/README.md). |
 | `jgit-storage-hibernate-search` | Users or services need repeated audit, reporting or content-search queries. | Versioned Flyway migrations for the supported databases |
 | `jgit-storage-hibernate-java-analysis` | You need to know which logical Java declaration changed and which versions are affected. | In-memory API supported; entity persistence incubating |
 | `jgit-storage-hibernate-architecture` | You need explainable architecture drift and decision provenance. | In-memory API supported; entity persistence incubating |
+| `lucene-storage-hibernate-benchmarks` | Compare reader startup, commits and cached queries across storage backends. | [JMH results and reproduction](lucene-storage-hibernate-benchmarks/README.md) |
 | `jgit-storage-hibernate-benchmarks` | You maintain or review backend performance. | Not a runtime dependency |
 
 ## Run the published Git server image

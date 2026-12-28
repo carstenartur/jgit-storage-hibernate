@@ -1,5 +1,114 @@
 # Lucene Directory JMH comparison
 
+## PostgreSQL under cache pressure
+
+[Paired trial 52331001416](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52331001416)
+ran [one harness](https://github.com/carstenartur/jgit-storage-hibernate/blob/24a93b7673a8d46f0f84c9ad6eb3398d82446f26/.github/workflows/lucene-hibernate-trial.yml)
+on Ubuntu 26.04, Temurin 25.0.5, Lucene 9.12.3 and PostgreSQL 17.
+Each fork checked the storage JAR digest. The [samples and per-fork checks](results/postgresql-lucene.json)
+include both revisions, the query footprints and the measured median JDBC latency.
+Values below are arithmetic means. Lower is faster.
+
+The reference index holds 8,192 synthetic commit messages with 64-dimensional
+vectors. Of 2,727,296 total bytes, 2,726,212 used blocks. The eight term
+queries touched 98,304 distinct block bytes and the eight vector queries
+touched 2,529,604. The latter is 2.41 times the 1 MiB block cache. This is a
+small index under deliberate cache pressure. The default 32 MiB cache could
+hold this entire dataset. Each block is 32 KiB.
+
+| Workload | Local baseline | Local candidate | +2 ms baseline | +2 ms candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Open, query and close, standard reader (ms) | 8.86 | 8.16 | 30.56 | 31.68 |
+| Open, query and close, snapshot (ms) | — | 7.55 | — | 20.89 |
+| Term on reused reader (µs) | 10.68 | 10.16 | 9.59 | 10.40 |
+| KNN on reused reader (ms) | 52.59 | 62.54 | 461.43 | 470.81 |
+| Replace and commit directly (ms) | 1,461.74 | 1,484.49 | 2,139.15 | 1,977.41 |
+| Replace and commit with NRT cache (ms) | 1,447.86 | 1,324.13 | 1,893.28 | 1,949.77 |
+
+The baseline is [4739925](https://github.com/carstenartur/jgit-storage-hibernate/commit/4739925d04451bdd4d6a1df9c234ff20842383c8).
+The candidate is [24a93b7](https://github.com/carstenartur/jgit-storage-hibernate/commit/24a93b7673a8d46f0f84c9ad6eb3398d82446f26),
+before the follow-up fixes for copy cancellation and snapshot retries. Reused
+readers use the standard API on the baseline and the snapshot API on the
+candidate. The NRT cache has separate 8 MiB per-merge and 16 MiB total limits.
+
+- With the delay, the snapshot took 31.6% less time to open, query and close
+  than the baseline, and 34.1% less than the same revision's standard reader.
+  Local snapshot timings include one 19.86 ms sample. The median was 5.95 ms.
+- The direct writer took 7.6% less time with the delay and 1.6% more locally.
+  With the NRT cache it took 8.5% less time locally and 3.0% more with the
+  delay. The one-transaction copy test verifies a reduction in connection
+  requests. The end-to-end timing includes index construction and has no
+  consistent win across configurations.
+- KNN became slower on this workload. Metadata batching cannot avoid the
+  repeated data fetches of a vector working set larger than the cache.
+
+The runner executed the baseline first locally and reversed the order for
+the delayed network. Each cell used one fork and one worker. Single-shot
+measurements used three warmups and eight samples. The term test used
+two 300 ms warmups and four 500 ms averages. A fixed 2 ms delay on PostgreSQL
+egress raised per-fork median `select 1` from 0.147–0.318 ms to 2.251–2.378 ms.
+This models extra round-trip time with no concurrent load, packet loss or
+deliberate jitter. Small differences in one fork should be rechecked on the
+deployment hardware.
+
+### Size the vector cache
+
+[Control trial 52332269121](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52332269121)
+used the [revised storage code and the same JMH harness](https://github.com/carstenartur/jgit-storage-hibernate/blob/d691a29e06e74daacda7f6747ddbc8a161bbc5cf/.github/workflows/lucene-hibernate-trial.yml).
+Each row repeats the same eight vector searches after three warmups. The
+PostgreSQL rows use the snapshot reader with the 2 ms delay. Median
+`select 1` times ranged from 2.255 to 2.293 ms.
+
+| Directory | Block size | Shared cache | Distinct block bytes for KNN | Mean (ms) | Median (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PostgreSQL | 32 KiB | 1 MiB | 2,529,604 | 464.02 | 434.45 |
+| PostgreSQL | 128 KiB | 1 MiB | 2,595,140 | 347.39 | 340.77 |
+| PostgreSQL | 256 KiB | 1 MiB | 2,726,212 | 329.25 | 329.07 |
+| PostgreSQL | 32 KiB | 4 MiB | 2,529,604 | 1.07 | 0.67 |
+| Local MMapDirectory | OS-managed | OS-managed | — | 0.51 | 0.50 |
+
+Increasing the block size to 256 KiB reduced mean KNN time by 29% at the
+same shared cache budget. Larger blocks also increase the per-input memory
+allowance and the bytes fetched on isolated misses. The 4 MiB row changes
+the memory budget and fits the entire index. Its mean includes one 3.38 ms
+query. For remote vector search, size the cache for the active vector and
+graph blocks or expect the cost of random database reads. MMap has no
+database round trips and uses the host page cache.
+
+### When the default cache is smaller than the working set
+
+The [32 MiB run](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52333081159)
+used [the default directory settings](https://github.com/carstenartur/jgit-storage-hibernate/blob/0b04ad3968dcb93e88fc638a2625a47d3e7174a2/.github/workflows/lucene-hibernate-trial.yml).
+The 131,072-document index occupied 42.21 MiB. The eight vector queries
+touched 38.64 MiB of distinct blocks. That exceeds the default cache
+even though the term queries touched just 768 KiB. PostgreSQL had a 2 ms
+egress delay and a 2.322 ms median JDBC probe.
+The [64 MiB control](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52333538879)
+used [the same benchmark settings](https://github.com/carstenartur/jgit-storage-hibernate/blob/75f75645deccf81a407de738847d3888eed6092b/.github/workflows/lucene-hibernate-trial.yml)
+on a second runner with double the shared cache budget. Each run also
+measured local MMap with its usual OS-managed page cache.
+
+| Directory | Mean (ms) | Median (ms) | Range (ms) |
+| --- | ---: | ---: | ---: |
+| PostgreSQL, 32 MiB | 772.00 | 731.70 | 496.57–1236.41 |
+| MMap on same runner as 32 MiB test | 2.10 | 1.65 | 1.25–4.79 |
+| PostgreSQL, 64 MiB | 1.54 | 1.47 | 1.05–2.65 |
+| MMap on same runner as 64 MiB test | 1.48 | 1.51 | 1.07–2.11 |
+
+The median JDBC probe on the second runner was 2.172 ms. Both runs loaded
+the same storage JAR. The indexes were built independently from the same
+seed, differed by 12 bytes in total size and had the same traced footprint.
+Each fork checked its own reference hit counts, top ten IDs and scores
+before timing. The 64 MiB cache could retain the whole index. Its mean was
+4.1% above the MMap time on that runner. With eight samples and one fork,
+that small gap does not establish a performance ranking. The large gap
+when the working set spills is the main operational risk.
+
+Size each active directory separately. The shared cache budget excludes
+inline files, snapshot metadata, per-input buffers, the writer cache and
+Lucene's own allocations. These trials exclude initial cache fill, concurrent
+users, refreshes and restarts. The default cache remains 32 MiB.
+
 ## Initial smoke results
 
 [Run 52320696873](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52320696873)
@@ -59,7 +168,7 @@ physical durability cost of PostgreSQL or filesystem syncs.
 | Workload | Unit | Measured operation |
 | --- | --- | --- |
 | `term` | µs | Rotate through eight term queries on a warm reader |
-| `knn` | µs | Rotate through 32 nearest-neighbor queries on a warm reader |
+| `knn` | µs | Rotate through `vectorQueries` nearest-neighbor queries (default 32) on a warm reader |
 | `openReaderAndQuery` | µs | Open a fresh reader, run one term query, close the reader |
 | `replaceAndCommit` | ms | Open a single writer, replace the whole corpus, commit and close |
 
@@ -81,15 +190,15 @@ with compatible dependencies, and supply the PostgreSQL settings above.
 Putting the selected JAR first on the classpath reuses the harness and all
 other libraries. Each fork verifies the SHA-256 of the JAR actually loaded.
 
-The following Bash commands use a fixed number of operations per cell. Each
+The following Bash commands use a fixed number of operations for single-shot tests. Each
 single-shot read executes one query. Eight measurement iterations cover the
 entire eight-query rotation once. Use multiple forks for stronger evidence.
 Keep the 1 MiB block cache, document count, JVM settings and delay identical
 between the revisions. The extra NRT writer cache is a separate parameter.
 
 ```bash
-harness=lucene-storage-hibernate-benchmarks/target/benchmarks.jar
-common=(-foe true -t 1 -f 1 -bm ss -wi 3 -i 8 -p backend=POSTGRES
+harness=$PWD/lucene-storage-hibernate-benchmarks/target/benchmarks.jar
+common=(-foe true -t 1 -f 1 -p backend=POSTGRES
         -p documents=8192 -p blockSize=32768 -p cacheBytes=1048576
         -p vectorQueries=8 -rf json)
 export LUCENE_REQUIRE_OVERSIZE=true
@@ -101,13 +210,20 @@ run_variant() {
         java -cp "$jar:$harness" org.openjdk.jmh.Main "${common[@]}" \
         -rff "$label.json" "$@"
 }
-for side in before after; do
-    jar=$BEFORE_JAR
-    if [[ $side == after ]]; then jar=$AFTER_JAR; fi
-    run_variant "$jar" "$side-read" '.*(openReaderAndQuery|term|knn)$' -p snapshot=false
-    run_variant "$jar" "$side-write" '.*replaceAndCommit$' -p writeCache=false,true
-done
-run_variant "$AFTER_JAR" after-snapshot '.*(openReaderAndQuery|term|knn)$' -p snapshot=true
+compare_storage() {
+    local side jar snap
+    for side in "$@"; do
+        jar=$BEFORE_JAR
+        snap=false
+        if [[ $side == after ]]; then jar=$AFTER_JAR; snap=true; fi
+        run_variant "$jar" "$side-read" '.*(openReaderAndQuery|knn)$' -bm ss -wi 3 -i 8 -p snapshot="$snap"
+        run_variant "$jar" "$side-term" '.*\.term$' -p snapshot="$snap" \
+            -bm avgt -wi 2 -i 4 -w 300ms -r 500ms
+        run_variant "$jar" "$side-write" '.*replaceAndCommit$' -bm ss -wi 3 -i 8 -p writeCache=false,true
+    done
+    run_variant "$AFTER_JAR" after-standard '.*openReaderAndQuery$' -bm ss -wi 3 -i 8 -p snapshot=false
+}
+compare_storage before after
 ```
 
 For the delayed run, inject a fixed 2 ms delay on the **disposable PostgreSQL
@@ -121,8 +237,33 @@ sudo nsenter --target "$pid" --net tc qdisc add dev eth0 root netem delay 2ms
 export LUCENE_MIN_RTT_MS=1.5
 ```
 
-Repeat the comparisons in a separate results directory with absolute JAR
-paths. Keep the higher minimum and remove the test queue afterwards with
+Run `compare_storage after before` in a separate results directory with absolute
+JAR and harness paths. On the delayed connection, the following commands
+reproduce the database cache controls on the candidate. Keep the worker,
+fork and iteration budgets fixed. The 4 MiB control deliberately permits a
+fully cached index.
+
+```bash
+for block in 32768 131072 262144; do
+    common=(-foe true -t 1 -f 1 -bm ss -wi 3 -i 8 -p backend=POSTGRES
+            -p documents=8192 -p blockSize="$block" -p cacheBytes=1048576
+            -p vectorQueries=8 -rf json)
+    run_variant "$AFTER_JAR" "block-$block" '.*knn$' -p snapshot=true
+done
+export LUCENE_REQUIRE_OVERSIZE=false
+common=(-foe true -t 1 -f 1 -bm ss -wi 3 -i 8 -p backend=POSTGRES
+        -p documents=8192 -p blockSize=32768 -p cacheBytes=4194304
+        -p vectorQueries=8 -rf json)
+run_variant "$AFTER_JAR" cached '.*knn$' -p snapshot=true
+```
+
+For the larger controls keep the 2 ms delay, use 131,072 documents and
+32 KiB blocks. Run the same KNN trial with 32 MiB and 64 MiB block
+caches. For each local control select `-p backend=MMAP -p snapshot=false`
+with the corresponding document count. The linked job definitions record
+the exact classpaths and command lines.
+
+Remove the test queue afterwards with
 `sudo nsenter --target "$pid" --net tc qdisc del dev eth0 root`.
 Each fork logs the median duration of nine JDBC `select 1` calls after three
 warmups and fails if it falls below the requested threshold. This measures

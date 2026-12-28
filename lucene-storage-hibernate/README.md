@@ -116,6 +116,21 @@ Small files fit in one row. Larger files use a 32 KiB default block size, batche
 
 Each mutation runs in a short Hibernate stateless transaction. Earlier batches remain invisible until publication. File and metadata synchronization rely on the database commit guarantees. Lucene still controls the publication of `segments_N`. Only one writer may own an index. The lock protects cooperating Lucene writers. Treat arbitrary direct directory mutations as administrative operations.
 
+### Size the shared cache for vector search
+
+In the [131,072-document trial](../lucene-storage-hibernate-benchmarks/README.md#when-the-default-cache-is-smaller-than-the-working-set)
+the vector queries touched 38.64 MiB of distinct blocks. With 2 ms of added
+PostgreSQL latency, the default 32 MiB cache took 772 ms per query on average.
+A separate run with 64 MiB averaged 1.54 ms after warmup. To try that budget
+without changing the default block size, use the four-argument constructor.
+
+```java
+var directory = new HibernateDirectory(factory, "history-main", 32 * 1024, 64L << 20);
+```
+
+Measure your own query mix and multiply the budget by the number of active
+directories. Check memory headroom for refreshes and overlapping readers.
+
 ## Readers, failure and recovery
 
 Root inputs on large files pin the exact generation. Clones and slices share its lifetime. Deleting the name immediately frees it for reuse. After the last pin closes, deletion of the file row also removes the blocks. Close all root inputs and readers before shutting down the ORM factory.
@@ -128,19 +143,29 @@ If a node terminates abruptly, a durable lock, staged output or stale reader pin
 
 ## Verification results
 
-[Run 52322752981](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52322752981)
-tested [58ca863](https://github.com/carstenartur/jgit-storage-hibernate/commit/58ca8630479b6355bc8874c9fd936ce27350b4cd)
+[Run 52331884979](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52331884979) tested [f7b31a97](https://github.com/carstenartur/jgit-storage-hibernate/commit/f7b31a97358d7a9e090f38da4a8bded2ddc73278)
 using Hibernate ORM 7.4.18.Final, Hibernate Search 8.4.2.Final and JDK 25.
-The counts include parameterized invocations across database and Lucene versions.
+Each Lucene line used a fresh index. The database rows count parameterized
+invocations for each individual engine. Across both Lucene lines and the
+Taxonomy check, 415 invocations passed and four filesystem-specific cases
+were skipped. Both coverage checks passed. The storage module covered 521 of
+576 lines and the Search adapter covered 34 of 36.
 
 | Scope | Lucene 9.12.3 | Lucene 10.4.0 |
 | --- | ---: | ---: |
 | Lucene directory contract on H2 | 51 passed, 2 filesystem-only skips | 55 passed, 2 filesystem-only skips |
-| Storage and recovery on H2, HSQLDB and PostgreSQL 17 | 15 per database | 15 per database |
-| Search adapter and JGit on H2 | 5 passed | 5 passed with the incubating backend |
-| Storage and recovery on MariaDB 11.4, MySQL 8.4, SQL Server 2022 CU20 and Oracle Free 23.26.3 | 15 per database | Unverified |
+| Storage, recovery, snapshots and copies on H2, HSQLDB and PostgreSQL 17 | 21 per database | 21 per database |
+| Same suite on MariaDB 11.4, MySQL 8.4, SQL Server 2022 CU20 and Oracle Free 23.26.3 | 21 per database | 21 per database |
+| Retained leaves and large pin sets on H2 | 2 passed | 2 passed |
+| Hibernate Search adapter and JGit on H2 | 5 passed | 5 passed with the incubating backend |
 
-Both JGit scenarios also ran in a non-root container with a read-only root filesystem,
+The [Taxonomy workspace test](../lucene-storage-hibernate-search/compatibility/taxonomy/README.md)
+also passed on Lucene 9.12.3 with persistent HSQLDB. Both workspaces retained
+their searchable history across restart with zero rebuilds.
+
+The [earlier isolation run](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52322752981)
+on [58ca863](https://github.com/carstenartur/jgit-storage-hibernate/commit/58ca8630479b6355bc8874c9fd936ce27350b4cd)
+also ran both JGit scenarios in a non-root container with a read-only root filesystem,
 read-only dependency mounts and networking disabled. H2 was in memory. One scenario
 shared a single factory between JGit Core and Lucene. The second reopened the database
 after shutting down both ORM factories and verified Hibernate Search results. This
@@ -152,7 +177,7 @@ failed batch writes, failed publication, read retry, pinning across name reuse,
 Unicode names, 1 MiB inline and chunked payloads, and reader refresh. It also checks
 that ten repeated term and vector searches on a warm reader borrow no further
 connections and that 17 sequential blocks can be fetched in three requests with an
-eight-block cache. The smoke benchmark results and limitations are in the
+eight-block cache. The PostgreSQL latency and cache measurements are in the
 [JMH report](../lucene-storage-hibernate-benchmarks/README.md).
 
 ## Verification
@@ -168,9 +193,11 @@ For external databases use only a **disposable, empty test schema**. The tests i
 
 ```sh
 mvn -B -ntp -pl lucene-storage-hibernate -Plucene-external \
-  -Dtest=DatabaseDirectoryTest,DirectoryRecoveryTest -Dlucene.test.externalOnly=true test
+  -Dtest=DatabaseDirectoryTest,DirectoryRecoveryTest,DirectorySnapshotTest,CopyTransactionTest \
+  -Dlucene.test.externalOnly=true -Dlucene.version=10.4.0 clean test
 ```
 
+Use `-Dlucene.version=9.12.3` for the default Lucene line.
 The external test source uses a six-connection Hikari pool. The fault injector and
 connection counter wrap that pool, so connection counts refer to requests from
 Hibernate. The application still controls its own pool.
