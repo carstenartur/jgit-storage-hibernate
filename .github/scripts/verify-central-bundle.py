@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 
-STANDALONE_SERVER = "jgit-storage-hibernate-server"
+EXCLUDED_ARTIFACTS = {"jgit-storage-hibernate-server", "lucene-storage-hibernate-benchmarks"}
 
 
 def reactor(root):
@@ -42,7 +42,7 @@ def reactor(root):
         if packaging not in ("pom", "jar"):
             raise ValueError(f"Unsupported packaging {packaging}: {pom}")
         stem = f"{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}"
-        if artifact != STANDALONE_SERVER:
+        if artifact not in EXCLUDED_ARTIFACTS:
             modules.append((stem, packaging))
         for child in project.findall("modules/module"):
             visit(pom.parent / child.text.strip() / "pom.xml")

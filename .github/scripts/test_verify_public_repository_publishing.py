@@ -30,7 +30,10 @@ class PublicationPolicyTest(unittest.TestCase):
             Path(".github/scripts/release.sh"),
             Path(".github/public-repository-consumer/pom.xml"),
         ]
-        paths.extend(path.relative_to(ROOT) for path in ROOT.glob("jgit-storage-hibernate-*/pom.xml"))
+        paths.extend(
+            Path(module.text.strip()) / "pom.xml"
+            for module in ET.parse(ROOT / "pom.xml").findall("m:modules/m:module", NS)
+        )
         for relative in paths:
             destination = self.root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -94,6 +97,24 @@ class PublicationPolicyTest(unittest.TestCase):
     def test_accepts_explicit_local_bundle_profile_without_credentials(self):
         result = self.run_policy()
         self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_lucene_adapter_requires_javadoc(self):
+        path = self.root / "lucene-storage-hibernate-search/pom.xml"
+        path.write_text(path.read_text().replace("maven-javadoc-plugin", "missing-javadoc-plugin"))
+        self.assert_rejected("must attach source and Javadoc JARs")
+
+    def test_root_version_can_be_read_before_building_the_reactor(self):
+        script = ROOT / ".github/scripts/verify-release-consistency.py"
+        command = [sys.executable, str(script), "--project-version"]
+        result = subprocess.run(command, cwd=self.root, text=True, capture_output=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(self.pom.findtext("m:version", namespaces=NS), result.stdout.strip())
+        self.pom.find("m:version", NS).text = "wrong-version"
+        self.pom.write(self.root / "pom.xml", encoding="utf-8")
+        result = subprocess.run(command, cwd=self.root, text=True, capture_output=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("invalid project version", result.stderr)
+        self.assertEqual("", result.stdout)
 
     def test_static_publication_remains_valid_without_central_profile(self):
         self.pom.find("m:profiles", NS).remove(self.central)

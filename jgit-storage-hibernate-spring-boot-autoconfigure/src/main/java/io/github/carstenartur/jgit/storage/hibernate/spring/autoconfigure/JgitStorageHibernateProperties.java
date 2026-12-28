@@ -8,6 +8,7 @@
  */
 package io.github.carstenartur.jgit.storage.hibernate.spring.autoconfigure;
 
+import io.github.carstenartur.lucene.hibernate.HibernateDirectory;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -84,7 +85,11 @@ public class JgitStorageHibernateProperties {
   public static class Search {
 
     private boolean enabled;
-    private String directory = "./target/jgit-storage-search";
+    private String filesystemRoot = "./target/jgit-storage-search";
+    private String directory;
+    private Boolean databaseDirectory;
+    private long cacheBytes = HibernateDirectory.DEFAULT_CACHE_BYTES;
+    private String namespace = "jgit-storage-hibernate";
 
     public boolean isEnabled() {
       return enabled;
@@ -94,12 +99,58 @@ public class JgitStorageHibernateProperties {
       this.enabled = enabled;
     }
 
+    /** Fallback path when database storage is disabled without selecting a directory. */
+    public String getFilesystemRoot() {
+      return filesystemRoot;
+    }
+
+    public void setFilesystemRoot(String filesystemRoot) {
+      this.filesystemRoot = filesystemRoot;
+    }
+
     public String getDirectory() {
-      return directory;
+      return hasDirectory() ? directory : filesystemRoot;
     }
 
     public void setDirectory(String directory) {
       this.directory = directory;
+    }
+
+    boolean hasDirectory() {
+      return directory != null && !directory.isBlank();
+    }
+
+    /** Defaults to database storage for new installations without an explicit directory. */
+    public Boolean getDatabaseDirectory() {
+      return databaseDirectory;
+    }
+
+    public void setDatabaseDirectory(Boolean databaseDirectory) {
+      this.databaseDirectory = databaseDirectory;
+    }
+
+    /** Shared payload cache per active Lucene directory, in bytes. Zero disables it. */
+    public long getCacheBytes() {
+      return cacheBytes;
+    }
+
+    public void setCacheBytes(long cacheBytes) {
+      if (cacheBytes < 0) {
+        throw new IllegalArgumentException("Search cache bytes cannot be negative");
+      }
+      this.cacheBytes = cacheBytes;
+    }
+
+    /** Stable application name for isolating indexes on a shared data source. */
+    public String getNamespace() {
+      return namespace;
+    }
+
+    public void setNamespace(String namespace) {
+      if (namespace == null || namespace.isBlank()) {
+        throw new IllegalArgumentException("Search namespace cannot be blank");
+      }
+      this.namespace = namespace;
     }
   }
 }

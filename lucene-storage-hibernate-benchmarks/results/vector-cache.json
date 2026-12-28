@@ -1,0 +1,41 @@
+{
+  "source": "JMH primaryMetric.rawData[0], loaded JAR SHA-256, loopback query probes and per-iteration PostgreSQL meters",
+  "baselineVariant": "old",
+  "candidateVariant": "new",
+  "lucene": "9.12.3",
+  "database": "PostgreSQL 17",
+  "jdk": "Temurin 25",
+  "threads": 1,
+  "forksPerTrial": 1,
+  "mode": "SingleShotTime",
+  "warmups": 3,
+  "measurements": 8,
+  "delayMs": 2,
+  "io": "Each io[i] corresponds to samples[i]. sql counts Hibernate statements. bytes counts incoming pgjdbc socket bytes including wire overhead.",
+  "experiments": [
+    {
+      "run": 52338198305,
+      "baseline": "ec00e0df0b180adc9d49018345087b9f2935a2da",
+      "candidate": "488641203796b8b688c2d6638a8e69aff9f62cfe",
+      "harness": "488641203796b8b688c2d6638a8e69aff9f62cfe",
+      "referenceManifestSha256": "c25adcc461edad3e51c946a7944b453edd349e6ddede8ea4fcd5a55c44b26c9a",
+      "trials": [
+        {"pair":"first","variant":"old","sha256":"5967297a6cc85b2648b608b4b6c40855ae018b75f03d4473d618d760227ba47b","selectOneMedianMs":2.281,"indexBytes":44262340,"blockPayloadBytes":44256248,"termTouchedBytes":786432,"knnTouchedBytes":40519512,"name":"io.github.carstenartur.lucene.benchmark.LuceneStorageBenchmark.knn","p":{"backend":"POSTGRES","blockSize":"32768","cacheBytes":"33554432","documents":"131072","snapshot":"true","vectorQueries":"8"},"unit":"us/op","mean":812217.3960000001,"samples":[1311408.083,998178.892,807699.136,867448.539,761315.43,536006.946,696706.235,518975.907],"io":[{"sql":554,"bytes":19241602},{"sql":442,"bytes":14925495},{"sql":332,"bytes":11038039},{"sql":368,"bytes":12563557},{"sql":323,"bytes":11057861},{"sql":226,"bytes":7792151},{"sql":302,"bytes":10496153},{"sql":226,"bytes":7938168}]},
+        {"pair":"first","variant":"new","sha256":"98fc2f37087587846279ce5325e80d89debed05cf76b2fcdc7b07f871aafbf2e","selectOneMedianMs":2.312,"indexBytes":44262340,"blockPayloadBytes":44256248,"termTouchedBytes":786432,"knnTouchedBytes":40519512,"name":"io.github.carstenartur.lucene.benchmark.LuceneStorageBenchmark.knn","p":{"backend":"POSTGRES","blockSize":"32768","cacheBytes":"33554432","documents":"131072","snapshot":"true","vectorQueries":"8"},"unit":"us/op","mean":258715.53825,"samples":[256126.836,258544.813,258530.831,262281.668,261543.232,253016.849,256407.208,263272.869],"io":[{"sql":99,"bytes":41716932},{"sql":100,"bytes":41716956},{"sql":101,"bytes":42241446},{"sql":101,"bytes":42503679},{"sql":98,"bytes":40930209},{"sql":98,"bytes":41192442},{"sql":98,"bytes":40930209},{"sql":99,"bytes":41716932}]},
+        {"pair":"second","variant":"new","sha256":"98fc2f37087587846279ce5325e80d89debed05cf76b2fcdc7b07f871aafbf2e","selectOneMedianMs":2.275,"indexBytes":44262340,"blockPayloadBytes":44256248,"termTouchedBytes":786432,"knnTouchedBytes":40519512,"name":"io.github.carstenartur.lucene.benchmark.LuceneStorageBenchmark.knn","p":{"backend":"POSTGRES","blockSize":"32768","cacheBytes":"33554432","documents":"131072","snapshot":"true","vectorQueries":"8"},"unit":"us/op","mean":261110.159125,"samples":[255930.254,260577.057,268365.159,265858.753,252213.431,263001.854,257935.344,264999.421],"io":[{"sql":99,"bytes":41716932},{"sql":100,"bytes":41716956},{"sql":101,"bytes":42241446},{"sql":101,"bytes":42503679},{"sql":98,"bytes":40930209},{"sql":98,"bytes":41192442},{"sql":98,"bytes":40930209},{"sql":99,"bytes":41716932}]},
+        {"pair":"second","variant":"old","sha256":"5967297a6cc85b2648b608b4b6c40855ae018b75f03d4473d618d760227ba47b","selectOneMedianMs":2.3,"indexBytes":44262340,"blockPayloadBytes":44256248,"termTouchedBytes":786432,"knnTouchedBytes":40519512,"name":"io.github.carstenartur.lucene.benchmark.LuceneStorageBenchmark.knn","p":{"backend":"POSTGRES","blockSize":"32768","cacheBytes":"33554432","documents":"131072","snapshot":"true","vectorQueries":"8"},"unit":"us/op","mean":797881.9545,"samples":[1304651.248,1014937.9,774250.284,838261.576,754154.457,509853.558,681713.842,505232.771],"io":[{"sql":554,"bytes":19241602},{"sql":442,"bytes":14925495},{"sql":332,"bytes":11038039},{"sql":368,"bytes":12563557},{"sql":323,"bytes":11057861},{"sql":226,"bytes":7792151},{"sql":302,"bytes":10496153},{"sql":226,"bytes":7938168}]}
+      ]
+    },
+    {
+      "run": 52339240611,
+      "baseline": "ec00e0df0b180adc9d49018345087b9f2935a2da",
+      "candidate": "431c1f7fc7a82cbf774c5e32bb522b9bbd2798d4",
+      "harness": "431c1f7fc7a82cbf774c5e32bb522b9bbd2798d4",
+      "referenceManifestSha256": "370bf050ec462d13e9a4ab0b43174e9d7777b4f431e55819231dc69fede94b13",
+      "trials": [
+        {"pair":"first","variant":"old","sha256":"5967297a6cc85b2648b608b4b6c40855ae018b75f03d4473d618d760227ba47b","selectOneMedianMs":2.482,"indexBytes":44262344,"blockPayloadBytes":44256240,"termTouchedBytes":786432,"knnTouchedBytes":40519504,"name":"io.github.carstenartur.lucene.benchmark.LuceneStorageBenchmark.knn","p":{"backend":"POSTGRES","blockSize":"32768","cacheBytes":"33554432","documents":"131072","snapshot":"true","vectorQueries":"8"},"unit":"us/op","mean":804715.708,"samples":[1287109.608,1030616.543,779284.459,866246.676,740693.159,520226.603,694986.247,518562.369],"io":[{"sql":554,"bytes":19241594},{"sql":442,"bytes":14925495},{"sql":332,"bytes":11038031},{"sql":368,"bytes":12563557},{"sql":323,"bytes":11057861},{"sql":226,"bytes":7792143},{"sql":302,"bytes":10496153},{"sql":226,"bytes":7938168}]},
+        {"pair":"first","variant":"new","sha256":"24b4baf0f41749a6e57f011b6cbc04bccf680c55aa16c55bd5371a85fd5752b0","selectOneMedianMs":2.413,"indexBytes":44262344,"blockPayloadBytes":44256240,"termTouchedBytes":786432,"knnTouchedBytes":40519504,"name":"io.github.carstenartur.lucene.benchmark.LuceneStorageBenchmark.knn","p":{"backend":"POSTGRES","blockSize":"32768","cacheBytes":"33554432","documents":"131072","snapshot":"true","vectorQueries":"8"},"unit":"us/op","mean":68559.26025,"samples":[70440.62,59850.832,65290.049,80858.37,89413.872,60950.325,62136.303,59533.711],"io":[{"sql":23,"bytes":10982304},{"sql":20,"bytes":9405906},{"sql":22,"bytes":9495700},{"sql":25,"bytes":11769922},{"sql":31,"bytes":14684146},{"sql":20,"bytes":9604128},{"sql":20,"bytes":8967923},{"sql":19,"bytes":8952756}]}
+      ]
+    }
+  ]
+}

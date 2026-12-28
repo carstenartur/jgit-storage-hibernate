@@ -23,8 +23,15 @@ BENCHMARKS = PREFIX + "benchmarks"
 BOM = PREFIX + "bom"
 PARENT = PREFIX + "parent"
 
-RUNTIME_MODULES = {CORE, SECURITY, SMART_HTTP, SEARCH, JAVA_ANALYSIS, ARCHITECTURE}
+DIRECTORY = "lucene-storage-hibernate"
+DIRECTORY_SEARCH = DIRECTORY + "-search"
+DIRECTORY_BENCHMARKS = DIRECTORY + "-benchmarks"
+
+RUNTIME_MODULES = {DIRECTORY, DIRECTORY_SEARCH, CORE, SECURITY, SMART_HTTP, SEARCH, JAVA_ANALYSIS, ARCHITECTURE}
 ALLOWED_INTERNAL = {
+    DIRECTORY: set(),
+    DIRECTORY_SEARCH: {DIRECTORY},
+    DIRECTORY_BENCHMARKS: {DIRECTORY},
     CORE: set(),
     SECURITY: {CORE},
     SMART_HTTP: {CORE, SECURITY},
@@ -35,6 +42,9 @@ ALLOWED_INTERNAL = {
 }
 
 DB_DRIVERS = {
+    ("org.mariadb.jdbc", "mariadb-java-client"),
+    ("com.mysql", "mysql-connector-j"),
+    ("com.oracle.database.jdbc", "ojdbc11"),
     ("org.postgresql", "postgresql"),
     ("com.h2database", "h2"),
     ("org.hsqldb", "hsqldb"),
@@ -179,7 +189,7 @@ def _check_internal_boundaries(modules: dict[str, Module], edges: dict[str, set[
     # Benchmarks are evidence tooling, never a production capability. Diagnose this before the
     # generic layering rule so the failure explains the architectural reason for the rejection.
     for source, targets in edges.items():
-        if BENCHMARKS in targets and source != BENCHMARKS:
+        if targets & {BENCHMARKS, DIRECTORY_BENCHMARKS} and source not in {BENCHMARKS, DIRECTORY_BENCHMARKS}:
             raise BoundaryError(f"{source} must never depend on the benchmark module in production")
 
     smart_http_security = [
@@ -220,6 +230,10 @@ def _check_external_boundaries(modules: dict[str, Module]) -> None:
                 continue
             coordinate = (dependency.group_id, dependency.artifact_id)
             lowered = dependency.artifact_id.lower()
+            if artifact in {DIRECTORY, DIRECTORY_SEARCH} and dependency.group_id == "org.eclipse.jgit":
+                violations.append(f"{artifact} must be usable without JGit")
+            if artifact == DIRECTORY and dependency.group_id == "org.hibernate.search":
+                violations.append(f"{artifact} must be usable without Hibernate Search")
             if coordinate in DB_DRIVERS:
                 violations.append(
                     f"{artifact} -> {dependency.group_id}:{dependency.artifact_id} ({dependency.scope}) database driver"

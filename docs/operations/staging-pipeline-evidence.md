@@ -36,7 +36,7 @@ the existing single-writer coordinate properties to repeat these controls. Set
 the JVM's `java.io.tmpdir` to the desired staging filesystem. These are separate
 single-writer observations. A complete Git push remains outside this experiment.
 
-### Local non-regression protocol
+### Repeated single-writer publication studies
 
 The `local-git` profile repeats only the 128 MiB + 257 byte, 16 MiB window,
 single-writer, unpaced runner-disk control against native PostgreSQL 17.10 with
@@ -60,17 +60,19 @@ over six fork means. This gives 95% joint confidence across the two candidates
 using Bonferroni correction. The preregistered non-regression margin is a 5%
 elapsed-time increase. A candidate qualifies only if its upper bound is at or
 below that margin. Results apply to this coordinate and the hosted runners.
-The production writer remains synchronous.
 
-
-[Measured six-fork outcome](../evidence/open-performance-issues-2026-11-09.md#local-single-writer-staging)
+The `paced-git` profile uses the same sampling procedure with staging paced at
+150 MiB/s, 50 ms added RTT and an improvement threshold of −5%. Both readers
+met their thresholds in both studies. See the [paired results, chart and raw
+artifacts](../evidence/staging-publication-2026-11-17/README.md).
 
 ## Native evidence profiles
 
 The [Bounded Staging Pipeline Evidence workflow](../../.github/workflows/staging-pipeline-evidence.yml)
-provides four explicit profiles. Pull requests run one smoke coordinate. A
-controlled `evidence/staging-pipeline-*` branch runs the eight coverage coordinates.
-Manual dispatch defaults to the smoke profile; the full matrix is opt-in.
+provides five profiles. Eligible pull requests run one smoke coordinate.
+A push to `evidence/staging-pipeline-paced-git-*` selects `paced-git`.
+Other `evidence/staging-pipeline-*` branches run the eight coverage coordinates.
+Manual dispatch defaults to smoke. The full matrix is opt-in.
 At most two cells run concurrently, and each cell has a 60-minute limit.
 
 | Profile | Coordinates | Purpose |
@@ -79,7 +81,7 @@ At most two cells run concurrently, and each cell has a 60-minute limit.
 | `coverage` | 8 | Includes 512 MiB, 4/16 writers, 16/32 MiB windows, runner/tmpfs/paced staging and 0/5/20/50 ms RTT |
 | `local-git` | 1, with 6 forks | Repeat the local single-writer complete Git control |
 | `paced-git` | 1, with 6 forks | Repeat 128 MiB complete Git publication with a 16 MiB window, one writer, a 150 MiB/s staging rate and 50 ms added RTT |
-| `full` | 216 | The Cartesian product of the original issue's payload, window, writer, storage and RTT dimensions |
+| `full` | 216 | Raw transfers across every requested payload, window, writer count, storage type and RTT |
 
 Coverage and full profiles execute one unretained warm-up round per mode, followed
 by the selected 1, 3, 5 or 9 repetitions. Mode order rotates between retained
@@ -113,9 +115,9 @@ each writer. The raw trial reports both counts separately.
 
 ## Failure boundary and rollback latency
 
-Each retained round also exercises both failure directions for every reader mode
-using **one rollback writer**, independently of the successful trial's writer
-count. The source fixture exceeds one writer window. A reader failure occurs at
+Each retained raw-transfer round exercises both failure directions for every
+reader mode using **one rollback writer**, independently of the successful
+trial's writer count. The source fixture exceeds one writer window. A reader failure occurs at
 the next window; a real database CHECK constraint rejects chunks after the first
 window. The experiment verifies that one complete window reached the existing
 chunk writer before the failure and that pack/chunk row counts return to their
@@ -144,7 +146,7 @@ only counted flushed chunks cannot establish the advertised detection boundary.
 
 ## Artifacts and qualification
 
-Every cell uploads raw `trials.csv`, `timeline.csv`, `rollback.csv`,
+Each raw-transfer cell uploads `trials.csv`, `timeline.csv`, `rollback.csv`,
 `rtt-calibration.csv`, native telemetry and `environment.properties` alongside its
 Maven and Surefire reports. The environment includes the exact source commit,
 warm-up count, heap limit, filesystem and measurement boundary. Qualification
@@ -242,9 +244,10 @@ timing correction and the bounded console capture described above.
 
 ## Production decision
 
-Keep the synchronous production writer. Issue [#189](https://github.com/carstenartur/jgit-storage-hibernate/issues/189)
-requires repeatable non-regression and complete Git publication measurements in
-addition to transfer evidence. Warm-up and repeated native cells make transfer
-comparisons more useful, but do not remove that acceptance gate. Record native
-run links and exact successful coordinates before treating requested matrix
-coverage as completed evidence.
+Keep the synchronous production writer. The two repeated studies cover one
+writer and a single payload and window size. The raw-transfer study covers
+[8 of 216 coordinates](../performance-status.md#staged-chunk-transfer-experiment).
+The `full` profile expands raw-transfer coverage. Measuring complete Git
+publication with concurrent writers requires extending the single-writer
+benchmark. [Issue #189](https://github.com/carstenartur/jgit-storage-hibernate/issues/189)
+remains open for these measurements and broader local non-regression checks.

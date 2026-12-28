@@ -13,6 +13,8 @@ GROUP = Path("io/github/carstenartur")
 PARENT = "jgit-storage-hibernate-parent"
 POMS = ("jgit-storage-hibernate-bom",)
 JARS = (
+    "lucene-storage-hibernate",
+    "lucene-storage-hibernate-search",
     "jgit-storage-hibernate-core",
     "jgit-storage-hibernate-security",
     "jgit-storage-hibernate-smart-http",

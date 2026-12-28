@@ -122,8 +122,12 @@ jobs:
             exit 1
           fi
 
-          actual_version="$(mvn -B -ntp -q help:evaluate \
-            -Dexpression=project.version -DforceStdout)"
+          # Older release tags may predate the repository's version helper.
+          actual_version="$(python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          print(ET.parse("pom.xml").getroot().findtext("{*}version", "").strip())
+          PY
+          )"
           if [[ "$actual_version" != "$EXPECTED_VERSION" ]]; then
             printf 'Tag version %s does not match Maven reactor version %s\n' \
               "$EXPECTED_VERSION" "$actual_version" >&2

@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "source_commit": "78c80a4906a9c082509e8f65934834d0ba53e7ec",
+  "run_attempt": 1,
+  "fork_count": 6,
+  "publications": 162,
+  "margin_percent": -5.0,
+  "family_confidence": 0.95,
+  "environments": {
+    "p128-b16-w1-paced-r50-fork-1": {
+      "staging_filesystem": "ext4",
+      "rtt_nanos": 50854001
+    },
+    "p128-b16-w1-paced-r50-fork-2": {
+      "staging_filesystem": "ext4",
+      "rtt_nanos": 50793244
+    },
+    "p128-b16-w1-paced-r50-fork-3": {
+      "staging_filesystem": "ext4",
+      "rtt_nanos": 50956799
+    },
+    "p128-b16-w1-paced-r50-fork-4": {
+      "staging_filesystem": "ext4",
+      "rtt_nanos": 51152686
+    },
+    "p128-b16-w1-paced-r50-fork-5": {
+      "staging_filesystem": "ext4",
+      "rtt_nanos": 50927705
+    },
+    "p128-b16-w1-paced-r50-fork-6": {
+      "staging_filesystem": "ext4",
+      "rtt_nanos": 50819478
+    }
+  },
+  "commit": "dd3dfad4545817ccd79eb9c32943798bb5a87492",
+  "blob": "7ed14d07d8fea71b529ff1276a013c6a7448e65b",
+  "comparisons": {
+    "VIRTUAL": {
+      "change_percent": -9.624723514514342,
+      "upper_percent": -6.563429832013351,
+      "repeatable_improvement": true,
+      "fork_change_percent": [
+        -6.583906596165978,
+        -10.839308244327622,
+        -11.563031500628142,
+        -7.566349277078972,
+        -13.694657069379232,
+        -7.274097897173222
+      ]
+    },
+    "PLATFORM": {
+      "change_percent": -10.685613303162459,
+      "upper_percent": -8.532821794171504,
+      "repeatable_improvement": true,
+      "fork_change_percent": [
+        -10.063620541747143,
+        -11.539867341218411,
+        -11.393327410676246,
+        -8.051686025438347,
+        -13.780527091048578,
+        -9.169862023972573
+      ]
+    }
+  },
+  "production_decision": "keep synchronous"
+}

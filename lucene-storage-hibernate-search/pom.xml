@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.github.carstenartur</groupId>
+    <artifactId>jgit-storage-hibernate-parent</artifactId>
+    <version>0.12.3-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>lucene-storage-hibernate-search</artifactId>
+  <name>Lucene database directory for Hibernate Search</name>
+  <description>Hibernate Search directory provider built on a separately mapped Hibernate ORM session factory.</description>
+  <properties>
+    <!-- New artifact with no released API baseline yet. -->
+    <japicmp.skip>true</japicmp.skip>
+    <jacoco.minimum.line>0.85</jacoco.minimum.line>
+    <jacoco.minimum.branch>0.75</jacoco.minimum.branch>
+    <hibernate-search.lucene-backend-artifact>hibernate-search-backend-lucene</hibernate-search.lucene-backend-artifact>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.carstenartur</groupId>
+      <artifactId>lucene-storage-hibernate</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.hibernate.search</groupId>
+      <artifactId>${hibernate-search.lucene-backend-artifact}</artifactId>
+      <version>${hibernate-search.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.github.carstenartur</groupId>
+      <artifactId>jgit-storage-hibernate-search</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <version>${h2.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin><artifactId>maven-compiler-plugin</artifactId></plugin>
+      <plugin><artifactId>maven-surefire-plugin</artifactId></plugin>
+      <plugin><artifactId>maven-jar-plugin</artifactId></plugin>
+      <plugin><artifactId>maven-source-plugin</artifactId></plugin>
+      <plugin><artifactId>maven-javadoc-plugin</artifactId></plugin>
+    </plugins>
+  </build>
+</project>

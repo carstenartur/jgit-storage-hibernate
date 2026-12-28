@@ -83,8 +83,7 @@ Stop the deployment without deleting data:
 docker compose down
 ```
 
-Delete the named volumes only when the PostgreSQL Git history and local search projection are meant
-to be destroyed:
+Delete the named volumes only if you intend to destroy Git history and all search data.
 
 ```bash
 docker compose down --volumes
@@ -160,7 +159,9 @@ and released images `0.11.3+` use the narrower defaults below.
 | `JSH_ADMIN_USERNAME` | `admin` | `0.11.2+` | Basic-authentication user |
 | `JSH_ADMIN_PASSWORD` | none; startup validation rejects blank values | `0.11.2+` | Required password for authenticated use |
 | `JSH_DEFAULT_BRANCH` | `main` | `0.11.2+` | Symbolic `HEAD` target for new repositories |
-| `JSH_SEARCH_DIRECTORY` | `/var/lib/jgit-storage/search` | `0.11.2+` | Persistent Lucene directory |
+| `JSH_SEARCH_DIRECTORY` | unset | `0.11.2+` | Set to `/var/lib/jgit-storage/search` to use the persistent volume and keep an existing filesystem index. |
+| `JSH_SEARCH_DATABASE_DIRECTORY` | automatic | `0.12.3+` | Use true to switch existing projections to the database after removing any path. Use false for the filesystem volume. Rebuild and verify each index when switching storage. |
+| `JSH_SEARCH_CACHE_BYTES` | `67108864` | `0.12.3+` | Payload budget for each database directory. Zero disables the shared cache. |
 | `JSH_INDEXING_THREADS` | `2` | `0.11.2+` | Bounded projection worker count, from 1 through 16 |
 | `JSH_INSPECTION_VIEWS_ENABLED` | `true` | `0.11.2+` | Create read-only PostgreSQL inspection views |
 | `JSH_REQUIRE_SECURE_TRANSPORT` | `false` | `0.11.2+` | Reject credentials received over requests that are not considered secure |
@@ -181,8 +182,9 @@ production forge or cluster orchestrator.
   `JSH_REQUIRE_SECURE_TRANSPORT=true`. Trusting forwarded headers while the container is directly
   reachable allows clients to spoof them.
 - PostgreSQL contains the authoritative Git packs, refs and reflogs and must be backed up
-  transactionally. The Lucene volume should be persisted for normal restarts but is a derived index
-  that can be rebuilt.
+  transactionally. New installations store the derived Lucene index in PostgreSQL.
+  The optional filesystem volume remains available for upgrades. See the
+  [upgrade procedure](../lucene-storage-hibernate-search/README.md#spring-boot-history-search).
 - The standalone image currently has one administrator identity. Applications needing users, groups,
   per-repository grants, protected refs or token lifecycle should integrate the Security and Smart
   HTTP modules rather than treating this image as a multi-user forge.

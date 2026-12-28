@@ -261,7 +261,7 @@ try (HibernateSessionFactoryProvider provider =
 }
 ```
 
-For persistent Lucene storage:
+For a new Spring Boot history index, the [database provider](../lucene-storage-hibernate-search/README.md#spring-boot-history-search) is the default when search is enabled. For an explicit persistent filesystem index, use
 
 ```properties
 hibernate.search.backend.type=lucene

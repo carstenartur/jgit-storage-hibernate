@@ -91,7 +91,7 @@ configure_git() {
 }
 
 project_version() {
-  mvn -q -DforceStdout help:evaluate -Dexpression=project.version
+  python3 .github/scripts/verify-release-consistency.py --project-version
 }
 
 verify_repository_contract() {
@@ -403,7 +403,9 @@ create_github_release() {
   rm -rf "$RELEASE_ARTIFACTS"
   mkdir -p "$RELEASE_ARTIFACTS"
   artifacts_relative=$(realpath --relative-to="$PWD" "$RELEASE_ARTIFACTS")
+  # The Lucene benchmark copies third-party runtime JARs into target/lib.
   find . \
+    -path './lucene-storage-hibernate-benchmarks' -prune -o \
     -path "./$artifacts_relative" -prune -o \
     -path '*/target/*.jar' -type f ! -name 'original-*' \
     -exec cp {} "$RELEASE_ARTIFACTS/" \;
