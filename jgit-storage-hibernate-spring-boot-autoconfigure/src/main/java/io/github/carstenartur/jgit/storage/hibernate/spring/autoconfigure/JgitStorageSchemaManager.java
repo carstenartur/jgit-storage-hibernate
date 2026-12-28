@@ -10,6 +10,7 @@ package io.github.carstenartur.jgit.storage.hibernate.spring.autoconfigure;
 
 import io.github.carstenartur.jgit.storage.hibernate.schema.CoreSchemaMigrations;
 import io.github.carstenartur.jgit.storage.hibernate.search.schema.SearchSchemaMigrations;
+import io.github.carstenartur.lucene.hibernate.schema.LuceneSchemaMigrations;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Locale;
@@ -56,6 +57,14 @@ public final class JgitStorageSchemaManager {
           true,
           SearchSchemaMigrations.PRE_MIGRATION_BASELINE_VERSION,
           SearchSchemaMigrations.PRE_MIGRATION_BASELINE_DESCRIPTION);
+      if (JgitSearchDirectory.usesDatabase(properties)) {
+        run(
+            luceneLocation(database),
+            LuceneSchemaMigrations.SCHEMA_HISTORY_TABLE,
+            true,
+            LuceneSchemaMigrations.PRE_MIGRATION_BASELINE_VERSION,
+            LuceneSchemaMigrations.PRE_MIGRATION_BASELINE_DESCRIPTION);
+      }
     }
   }
 
@@ -78,10 +87,43 @@ public final class JgitStorageSchemaManager {
     }
     Flyway flyway = configuration.load();
     switch (properties.getSchemaAction()) {
-      case MIGRATE -> flyway.migrate();
+      case MIGRATE -> {
+        if (historyTable.equals(LuceneSchemaMigrations.SCHEMA_HISTORY_TABLE)
+            && properties.getSearch().getDatabaseDirectory() == null
+            && flyway.info().applied().length == 0
+            && hasProjections()) {
+          throw new IllegalStateException(
+              "Existing Git search projections detected. Set jgit.storage.hibernate.search.directory"
+                  + " to keep the previous index, or set jgit.storage.hibernate.search.database-directory"
+                  + "=true and rebuild the index before serving searches.");
+        }
+        flyway.migrate();
+      }
       case VALIDATE -> flyway.validate();
       case NONE -> throw new IllegalStateException("NONE is handled before Flyway configuration");
     }
+  }
+
+  private boolean hasProjections() {
+    try (Connection connection = dataSource.getConnection();
+        var statement = connection.prepareStatement("select 1 from git_commit_index")) {
+      statement.setMaxRows(1);
+      try (var rows = statement.executeQuery()) {
+        return rows.next();
+      }
+    } catch (SQLException failure) {
+      throw new IllegalStateException("Could not check for existing Git history projections", failure);
+    }
+  }
+
+  private static String luceneLocation(DatabaseKind database) {
+    return switch (database) {
+      case H2 -> LuceneSchemaMigrations.H2_LOCATION;
+      case HSQLDB -> LuceneSchemaMigrations.HSQLDB_LOCATION;
+      case POSTGRESQL -> LuceneSchemaMigrations.POSTGRESQL_LOCATION;
+      case SQL_SERVER -> LuceneSchemaMigrations.SQL_SERVER_LOCATION;
+      case ORACLE -> LuceneSchemaMigrations.ORACLE_LOCATION;
+    };
   }
 
   private DatabaseKind detectDatabase() {

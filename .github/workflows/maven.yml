@@ -185,7 +185,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x .github/scripts/release.sh .github/scripts/verify-public-repository-consumption.sh
-          current=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version)
+          current=$(python3 .github/scripts/verify-release-consistency.py --project-version)
           case "$current" in
             *-SNAPSHOT)
               release=${current%-SNAPSHOT}

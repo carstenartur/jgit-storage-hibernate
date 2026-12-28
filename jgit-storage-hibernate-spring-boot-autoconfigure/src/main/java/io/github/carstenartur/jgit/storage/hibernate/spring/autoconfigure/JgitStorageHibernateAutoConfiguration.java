@@ -62,12 +62,18 @@ public class JgitStorageHibernateAutoConfiguration {
     return new JgitStorageSchemaManager(dataSource, properties);
   }
 
+  @Bean(destroyMethod = "close")
+  JgitSearchDirectory jgitSearchDirectory() {
+    return new JgitSearchDirectory();
+  }
+
   @Bean(name = SESSION_FACTORY_BEAN, destroyMethod = "close")
   @ConditionalOnMissingBean(name = SESSION_FACTORY_BEAN)
   SessionFactory jgitStorageSessionFactory(
       DataSource dataSource,
       JgitStorageHibernateProperties properties,
-      JgitStorageSchemaManager schemaManager) {
+      JgitStorageSchemaManager schemaManager,
+      JgitSearchDirectory directory) {
     // The type dependency preserves ordering even when an application supplies the schema manager
     // under a custom bean name. initialize() is idempotent for the default implementation.
     schemaManager.initialize();
@@ -81,10 +87,7 @@ public class JgitStorageHibernateAutoConfiguration {
     List<Class<?>> additionalEntities = new ArrayList<>();
     if (properties.getSearch().isEnabled()) {
       additionalEntities.addAll(SearchEntities.annotatedClasses());
-      hibernate.putIfAbsent("hibernate.search.backend.type", "lucene");
-      hibernate.putIfAbsent("hibernate.search.backend.directory.type", "local-filesystem");
-      hibernate.putIfAbsent(
-          "hibernate.search.backend.directory.root", properties.getSearch().getDirectory());
+      directory.configure(dataSource, properties, hibernate);
     }
     return new HibernateSessionFactoryProvider(hibernate, additionalEntities).getSessionFactory();
   }

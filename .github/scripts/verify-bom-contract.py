@@ -12,6 +12,8 @@ MAVEN = "{http://maven.apache.org/POM/4.0.0}"
 GROUP_ID = "io.github.carstenartur"
 BOM = "jgit-storage-hibernate-bom"
 PRODUCTION_MODULES = {
+    "lucene-storage-hibernate",
+    "lucene-storage-hibernate-search",
     "jgit-storage-hibernate-core",
     "jgit-storage-hibernate-security",
     "jgit-storage-hibernate-smart-http",
@@ -23,7 +25,7 @@ PRODUCTION_MODULES = {
     "jgit-storage-hibernate-java-analysis",
     "jgit-storage-hibernate-architecture",
 }
-BENCHMARKS = "jgit-storage-hibernate-benchmarks"
+BENCHMARKS = {"jgit-storage-hibernate-benchmarks", "lucene-storage-hibernate-benchmarks"}
 
 
 def value(element: ET.Element | None, child: str, default: str = "") -> str:
@@ -71,7 +73,7 @@ def verify(root: Path) -> dict[str, object]:
             violations.append(
                 f"BOM manages foreign dependency {group_id}:{artifact_id}"
             )
-        if artifact_id == BENCHMARKS:
+        if artifact_id in BENCHMARKS:
             violations.append("BOM must not manage the benchmark artifact")
         managed_artifacts.add(artifact_id)
         if version != "${project.version}":
@@ -111,7 +113,7 @@ def verify(root: Path) -> dict[str, object]:
         if value(dependency, "groupId") != GROUP_ID:
             continue
         artifact_id = value(dependency, "artifactId")
-        if artifact_id.startswith("jgit-storage-hibernate-"):
+        if artifact_id.startswith(("jgit-storage-hibernate-", "lucene-storage-hibernate")):
             selected_modules.add(artifact_id)
             if artifact_id in PRODUCTION_MODULES and value(dependency, "version"):
                 violations.append(
@@ -119,7 +121,7 @@ def verify(root: Path) -> dict[str, object]:
                 )
     if not selected_modules & PRODUCTION_MODULES:
         violations.append("Anonymous consumer selects no production module")
-    if BENCHMARKS in selected_modules:
+    if BENCHMARKS & selected_modules:
         violations.append("Anonymous consumer must not select the benchmark artifact")
 
     return {

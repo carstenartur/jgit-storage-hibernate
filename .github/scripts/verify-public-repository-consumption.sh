@@ -78,7 +78,7 @@ resolve_once() {
   status=${PIPESTATUS[0]}; set -e
   [[ $status -eq 0 ]] || return "$status"
 
-  if grep -Eiq 'maven\.pkg\.github\.com|central\.sonatype\.com|repo1\.maven\.org/.*/jgit-storage-hibernate' "$LOG"; then
+  if grep -Eiq 'maven\.pkg\.github\.com|central\.sonatype\.com|repo1\.maven\.org/.*/(jgit|lucene)-storage-hibernate' "$LOG"; then
     echo "Project artifacts were resolved from an unintended publishing service" >&2
     return 1
   fi
@@ -89,7 +89,11 @@ resolve_once() {
   fi
 
   local base="$LOCAL_REPO/io/github/carstenartur" artifact extension expected
-  for artifact in jgit-storage-hibernate-parent jgit-storage-hibernate-bom jgit-storage-hibernate-core jgit-storage-hibernate-security jgit-storage-hibernate-smart-http jgit-storage-hibernate-search jgit-storage-hibernate-java-analysis jgit-storage-hibernate-architecture; do
+  for artifact in jgit-storage-hibernate-parent jgit-storage-hibernate-bom \
+      lucene-storage-hibernate lucene-storage-hibernate-search \
+      jgit-storage-hibernate-core jgit-storage-hibernate-security \
+      jgit-storage-hibernate-smart-http jgit-storage-hibernate-search \
+      jgit-storage-hibernate-java-analysis jgit-storage-hibernate-architecture; do
     extension=jar
     case "$artifact" in
       jgit-storage-hibernate-parent|jgit-storage-hibernate-bom) extension=pom ;;

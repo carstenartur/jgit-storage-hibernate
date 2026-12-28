@@ -41,7 +41,7 @@ jobs:
       - name: Resolve snapshot publication
         id: snapshot
         run: |
-          VERSION=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version)
+          VERSION=$(python3 .github/scripts/verify-release-consistency.py --project-version)
           case "$VERSION" in
             *-SNAPSHOT)
               echo "Publishing snapshot $VERSION"

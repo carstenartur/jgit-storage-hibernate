@@ -13,6 +13,8 @@ CONSUMER=Path(".github/public-repository-consumer/pom.xml")
 GROUP_ID="io.github.carstenartur"
 BOM="jgit-storage-hibernate-bom"
 PRODUCTION={
+    "lucene-storage-hibernate",
+    "lucene-storage-hibernate-search",
     "jgit-storage-hibernate-core",
     "jgit-storage-hibernate-security",
     "jgit-storage-hibernate-smart-http",
@@ -109,7 +111,8 @@ def main():
     reactor={txt(module,".") for module in root.findall("m:modules/m:module",NS)}
     if not PUBLISHED.issubset(reactor):
         errors.append(f"published reactor artifacts missing: {sorted(PUBLISHED-reactor)}")
-    for path in sorted(Path('.').glob('jgit-storage-hibernate-*/pom.xml')):
+    for name in sorted(reactor - {"lucene-storage-hibernate-benchmarks"}):
+        path = Path(name) / "pom.xml"
         module=ET.parse(path).getroot()
         packaging=txt(module,"m:packaging") or "jar"
         if packaging=="pom":

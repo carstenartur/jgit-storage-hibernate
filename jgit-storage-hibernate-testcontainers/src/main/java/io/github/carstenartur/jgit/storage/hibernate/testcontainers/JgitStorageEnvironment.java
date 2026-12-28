@@ -81,7 +81,6 @@ public final class JgitStorageEnvironment implements Startable, AutoCloseable {
           .withEnv("JSH_JDBC_URL", "jdbc:postgresql://postgres:5432/jgit")
           .withEnv("JSH_JDBC_USERNAME", database.getUsername())
           .withEnv("JSH_JDBC_PASSWORD", database.getPassword())
-          .withEnv("JSH_SEARCH_DIRECTORY", "/var/lib/jgit-storage/search")
           .withEnv("JSH_INSPECTION_VIEWS_ENABLED", "true");
       server.start();
     } catch (RuntimeException failure) {

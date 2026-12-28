@@ -41,6 +41,14 @@
   <dependencies>
     <dependency>
       <groupId>io.github.carstenartur</groupId>
+      <artifactId>lucene-storage-hibernate</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.carstenartur</groupId>
+      <artifactId>lucene-storage-hibernate-search</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.carstenartur</groupId>
       <artifactId>jgit-storage-hibernate-core</artifactId>
     </dependency>
     <dependency>

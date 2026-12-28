@@ -37,7 +37,10 @@ jgit:
       default-branch: ${JSH_DEFAULT_BRANCH:main}
       search:
         enabled: true
-        directory: ${JSH_SEARCH_DIRECTORY:/var/lib/jgit-storage/search}
+        directory: ${JSH_SEARCH_DIRECTORY:}
+        filesystem-root: /var/lib/jgit-storage/search
+        database-directory: ${JSH_SEARCH_DATABASE_DIRECTORY:}
+        cache-bytes: ${JSH_SEARCH_CACHE_BYTES:67108864}
     server:
       authentication:
         username: ${JSH_ADMIN_USERNAME:admin}

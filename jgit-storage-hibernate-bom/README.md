@@ -32,6 +32,10 @@ published production coordinates are:
 - `io.github.carstenartur:jgit-storage-hibernate-java-analysis`
 - `io.github.carstenartur:jgit-storage-hibernate-architecture`
 
+The development BOM also aligns `lucene-storage-hibernate` and
+`lucene-storage-hibernate-search`. Use the source build for these experimental modules.
+The JMH harness stays outside the consumer BOM.
+
 ## Capability selection
 
 Use `jgit-storage-hibernate-core` for packs, objects, refs, reflogs and transactions without indexed

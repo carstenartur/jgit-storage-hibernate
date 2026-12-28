@@ -154,6 +154,8 @@ class PublicRepositoryConsumptionTest(unittest.TestCase):
                         bom.parent.mkdir(parents=True, exist_ok=True)
                         bom.write_text("<project/>", encoding="utf-8")
                         for artifact in (
+                            "lucene-storage-hibernate",
+                            "lucene-storage-hibernate-search",
                             "jgit-storage-hibernate-core",
                             "jgit-storage-hibernate-security",
                             "jgit-storage-hibernate-smart-http",
@@ -161,6 +163,8 @@ class PublicRepositoryConsumptionTest(unittest.TestCase):
                             "jgit-storage-hibernate-java-analysis",
                             "jgit-storage-hibernate-architecture",
                         ):
+                            if artifact == os.environ.get("OMIT_TEST_ARTIFACT"):
+                                continue
                             jar = base / artifact / version / f"{artifact}-{version}.jar"
                             jar.parent.mkdir(parents=True, exist_ok=True)
                             jar.write_bytes(b"verified")
@@ -190,8 +194,19 @@ class PublicRepositoryConsumptionTest(unittest.TestCase):
                     "MAVEN_ARGS": "must-not-leak",
                 }
             )
+            command = ["bash", str(SCRIPT), "0.10.0", repository_url]
+            for missing in ("lucene-storage-hibernate", "lucene-storage-hibernate-search"):
+                with self.subTest(missing=missing):
+                    incomplete = subprocess.run(
+                        command, cwd=ROOT, env={**environment, "OMIT_TEST_ARTIFACT": missing},
+                        text=True, capture_output=True,
+                    )
+                    self.assertNotEqual(0, incomplete.returncode)
+                    self.assertIn("Missing resolved artifact:", incomplete.stderr)
+                    self.assertIn(f"{missing}-0.10.0.jar", incomplete.stderr)
+
             result = subprocess.run(
-                ["bash", str(SCRIPT), "0.10.0", repository_url],
+                command,
                 cwd=ROOT,
                 env=environment,
                 text=True,
