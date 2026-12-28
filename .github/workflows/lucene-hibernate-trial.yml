@@ -1,0 +1,156 @@
+name: Lucene Hibernate verification
+on:
+  push:
+    branches: [feature/lucene-database-directory]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_PASSWORD: localtest
+          POSTGRES_DB: lucene
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 5s --health-retries 10
+      mariadb:
+        image: mariadb:11.4
+        ports: ['3307:3306']
+        env:
+          MARIADB_DATABASE: lucene
+          MARIADB_ROOT_PASSWORD: localtest
+        options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 15
+      mysql:
+        image: mysql:8.4
+        ports: ['3308:3306']
+        env:
+          MYSQL_DATABASE: lucene
+          MYSQL_ROOT_PASSWORD: localtest
+        options: --health-cmd "mysqladmin ping -h localhost -plocaltest" --health-interval 5s --health-timeout 5s --health-retries 15
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-CU20-ubuntu-22.04
+        ports: ['1433:1433']
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Lucene-Temp!456
+          MSSQL_MEMORY_LIMIT_MB: 2048
+      oracle:
+        image: gvenzl/oracle-free:23.26.3-slim-faststart
+        ports: ['1521:1521']
+        env:
+          ORACLE_PASSWORD: LocalTest12345
+          APP_USER: lucene
+          APP_USER_PASSWORD: TestLucene123
+        options: --health-cmd healthcheck.sh --health-interval 10s --health-timeout 8s --health-retries 20
+    env:
+      LUCENE_JDBC_URL: jdbc:postgresql://localhost:5432/lucene
+      LUCENE_JDBC_USER: postgres
+      LUCENE_JDBC_PASSWORD: localtest
+      LUCENE_PG_URL: jdbc:postgresql://localhost:5432/lucene
+      LUCENE_PG_USER: postgres
+      LUCENE_PG_PASSWORD: localtest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: {distribution: temurin, java-version: '25'}
+      - name: Restore shared Maven dependencies
+        id: maven-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/io/github/carstenartur/**
+            !~/.m2/repository/**/*.lastUpdated
+          key: jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            jsh-maven-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build new modules and prerequisites
+        run: |
+          mvn -B -ntp -pl lucene-storage-hibernate-search -am \
+            -DskipTests -Djacoco.skip=true -Djapicmp.skip=true install > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E "ERROR|WARNING|Caused by" "$RUNNER_TEMP/build.log" | tail -65 || true
+              tail -35 "$RUNNER_TEMP/build.log"
+              exit 1
+            }
+          grep -E 'WARNING.*\.java|BUILD SUCCESS' "$RUNNER_TEMP/build.log"
+          python3 .github/scripts/verify-release-consistency.py
+          python3 .github/scripts/verify-module-boundaries.py
+          python3 .github/scripts/test_verify_module_boundaries.py
+          python3 .github/scripts/verify-bom-contract.py --report target/bom-report.json
+      - name: Verify the two storage modules on Lucene 9 and Hibernate Search
+        run: |
+          mvn -B -ntp -pl lucene-storage-hibernate,lucene-storage-hibernate-search -fae verify > "$RUNNER_TEMP/verify.log" 2>&1 || {
+            grep -E "ERROR|Caused by:|Tests run:|WARNING|AssertionFailed" "$RUNNER_TEMP/verify.log" | tail -65 || true
+            tail -20 "$RUNNER_TEMP/verify.log"
+            exit 1
+          }
+          grep -E 'Tests run:|BUILD SUCCESS|coverage checks' "$RUNNER_TEMP/verify.log"
+          for file in lucene-storage-hibernate{,-search}/target/site/jacoco/jacoco.csv; do
+            echo "$file"
+            awk -F, 'NR > 1 { missed += $8; hit += $9; bm += $6; bc += $7 } END {print "lines", hit, hit+missed, "branches",bc,bc+bm}' "$file"
+          done
+      - name: Verify Lucene 10 and matching Search backend on a fresh index
+        if: ${{ !cancelled() }}
+        run: |
+          mvn -B -ntp -pl lucene-storage-hibernate-search -am clean test \
+            -Dhibernate-search.lucene-backend-artifact=hibernate-search-backend-lucene-next \
+            -Dlucene.version=10.4.0 -Dsurefire.failIfNoSpecifiedTests=false \
+            -Dtest=DirectoryContractTest,DatabaseDirectoryTest,DirectoryRecoveryTest,DirectorySnapshotTest,CopyTransactionTest,HibernateDirectoryProviderTest,GitDirectorySearchTest \
+            > "$RUNNER_TEMP/next.log" 2>&1 || {
+            grep -E "ERROR|Caused by:|Tests run:" "$RUNNER_TEMP/next.log" | tail -80 || true
+            tail -18 "$RUNNER_TEMP/next.log"
+            exit 1
+          }
+          grep -E 'Tests run:|BUILD SUCCESS' "$RUNNER_TEMP/next.log"
+      - name: Test disposable vendor databases with the same suite
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          verify_directory() {
+            local log="$RUNNER_TEMP/$1.log"
+            echo "Testing $1"
+            LUCENE_JDBC_URL="$2" LUCENE_JDBC_USER="$3" LUCENE_JDBC_PASSWORD="$4" \
+              mvn -B -ntp -pl lucene-storage-hibernate -Plucene-external -Dlucene.version=10.4.0 \
+                -Dtest=DatabaseDirectoryTest,DirectoryRecoveryTest,DirectorySnapshotTest,CopyTransactionTest -Dlucene.test.externalOnly=true \
+                test > "$log" 2>&1 || {
+                  status=1
+                  grep -E 'ERROR|Caused by:|Exception executing DDL' "$log" | tail -50 || true
+                  tail -15 "$log"
+                }
+            grep -E 'Tests run:|BUILD SUCCESS|BUILD FAILURE' "$log" || true
+          }
+          verify_directory MariaDB 'jdbc:mariadb://localhost:3307/lucene' root localtest
+          verify_directory MySQL 'jdbc:mysql://localhost:3308/lucene?allowPublicKeyRetrieval=true&sslMode=DISABLED' root localtest
+          verify_directory SQLServer 'jdbc:sqlserver://localhost:1433;databaseName=tempdb;encrypt=true;trustServerCertificate=true' sa 'Lucene-Temp!456'
+          verify_directory Oracle 'jdbc:oracle:thin:@//localhost:1521/FREEPDB1' lucene TestLucene123
+          exit "$status"
+      - name: Check out pinned Taxonomy consumer
+        if: ${{ !cancelled() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: carstenartur/Taxonomy
+          ref: ac57641f031b2ef759d1a64562b5dbccd6ea6444
+          path: taxonomy-consumer
+          persist-credentials: false
+      - name: Exercise Taxonomy's restart path with persisted database indexes
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        run: |
+          overlay="$PWD/lucene-storage-hibernate-search/compatibility/taxonomy/restart.patch"
+          cd taxonomy-consumer
+          git apply --check "$overlay"
+          git apply "$overlay"
+          mvn -B -ntp -pl taxonomy-workspace -am -Dtaxonomy.frontend.skip=true \
+            -Dtest='CommitIndexSearchRestartTest#reusesDatabaseIndexAfterRestart' \
+            -Dsurefire.failIfNoSpecifiedTests=false test > "$RUNNER_TEMP/taxonomy.log" 2>&1 || {
+              grep -E "ERROR|Caused by:|Tests run:|Exception" "$RUNNER_TEMP/taxonomy.log" | tail -65 || true
+              tail -18 "$RUNNER_TEMP/taxonomy.log"
+              exit 1
+            }
+          grep -F 'name="reusesDatabaseIndexAfterRestart"' taxonomy-workspace/target/surefire-reports/TEST-com.taxonomy.versioning.service.CommitIndexSearchRestartTest.xml
+          grep -E 'Tests run:|BUILD SUCCESS' "$RUNNER_TEMP/taxonomy.log"

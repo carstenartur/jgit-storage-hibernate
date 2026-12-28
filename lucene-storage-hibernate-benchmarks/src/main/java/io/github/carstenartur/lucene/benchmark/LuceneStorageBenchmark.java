@@ -9,6 +9,10 @@ import org.apache.lucene.index.DirectoryReader;
 import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.TopDocs;
+import org.apache.lucene.store.Directory;
+import org.apache.lucene.store.FilterDirectory;
+import org.apache.lucene.store.IOContext;
+import org.apache.lucene.store.NRTCachingDirectory;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Fork;
@@ -23,6 +27,7 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Threads;
 import org.openjdk.jmh.annotations.Warmup;
+import org.openjdk.jmh.infra.BenchmarkParams;
 
 /** Real Lucene searches, reader creation and committed batch replacement. */
 @BenchmarkMode(Mode.AverageTime)
@@ -40,6 +45,19 @@ public class LuceneStorageBenchmark {
 
         @Param("4096")
         public int documents;
+
+        @Param("32768")
+        public int blockSize;
+
+        @Param("33554432")
+        public long cacheBytes;
+
+        @Param("32")
+        public int vectorQueries;
+
+        BenchmarkDirectory open() throws IOException {
+            return BenchmarkDirectory.open(backend, blockSize, cacheBytes);
+        }
     }
 
     @State(Scope.Thread)
@@ -55,20 +73,26 @@ public class LuceneStorageBenchmark {
 
     @State(Scope.Benchmark)
     public static class SearchIndex {
+        @Param("false")
+        public boolean snapshot;
+
         private BenchmarkDirectory location;
+        private ReaderOpener opener;
         private DirectoryReader reader;
         private IndexSearcher searcher;
         private Query[] text;
         private Query[] vectors;
 
         @Setup(Level.Trial)
-        public void prepare(Parameters parameters) throws IOException {
+        public void prepare(Parameters parameters, BenchmarkParams benchmark) throws IOException {
             text = IndexFixture.textQueries();
-            vectors = IndexFixture.vectorQueries(parameters.documents);
-            location = BenchmarkDirectory.open(parameters.backend);
+            vectors = IndexFixture.vectorQueries(parameters.documents, parameters.vectorQueries);
+            location = parameters.open();
             try {
-                IndexFixture.populateAndVerify(location.directory(), parameters.documents, text, vectors);
-                reader = DirectoryReader.open(location.directory());
+                opener = ReaderOpener.select(location.directory(), snapshot);
+                IndexFixture.populateAndVerify(location.directory(), opener, parameters, text, vectors,
+                        benchmark.getBenchmark().endsWith(".knn"));
+                reader = opener.open();
                 searcher = IndexFixture.searcher(reader);
             } catch (IOException | RuntimeException e) {
                 location.close();
@@ -88,22 +112,53 @@ public class LuceneStorageBenchmark {
 
     @State(Scope.Benchmark)
     public static class Batch {
+        @Param("false")
+        public boolean writeCache;
+
+        private Parameters parameters;
         private BenchmarkDirectory location;
         private List<Document> documents;
+        private NRTCachingDirectory cache;
+        private Directory output;
+        private long sequence;
 
         @Setup(Level.Trial)
         public void prepare(Parameters parameters) throws IOException {
+            this.parameters = parameters;
             documents = IndexFixture.documents(parameters.documents);
-            location = BenchmarkDirectory.open(parameters.backend);
+            location = parameters.open();
+            output = location.directory();
+            if (writeCache) {
+                // NRT owns its delegate. Borrow the trial directory, including its copyFrom fast path.
+                cache = new NRTCachingDirectory(new FilterDirectory(output) {
+                    @Override
+                    public void copyFrom(Directory source, String from, String to, IOContext context)
+                            throws IOException {
+                        in.copyFrom(source, from, to, context);
+                    }
+
+                    @Override
+                    public void close() {
+                        // Owned by BenchmarkDirectory.
+                    }
+                }, 8, 16);
+                output = cache;
+            }
         }
 
         @TearDown(Level.Trial)
         public void verifyAndClose() throws IOException {
-            try (BenchmarkDirectory target = location;
+            // Validate the last commit against the raw directory before close can flush the NRT cache.
+            try (BenchmarkDirectory target = location; NRTCachingDirectory pending = cache;
                     DirectoryReader reader = DirectoryReader.open(target.directory())) {
-                if (reader.numDocs() != documents.size()) {
-                    throw new IOException("Unexpected committed document count " + reader.numDocs());
+                if (reader.numDocs() != documents.size()
+                        || !Long.toString(sequence).equals(reader.getIndexCommit().getUserData().get("batch"))) {
+                    throw new IOException("Last batch is missing or incomplete");
                 }
+                if (pending != null && pending.listCachedFiles().length != 0) {
+                    throw new IOException("Files still cached after commit");
+                }
+                TrialEvidence.index(target.directory(), parameters.blockSize, parameters.cacheBytes);
             }
         }
     }
@@ -120,7 +175,7 @@ public class LuceneStorageBenchmark {
 
     @Benchmark
     public TopDocs openReaderAndQuery(SearchIndex index, Cursor cursor) throws IOException {
-        try (DirectoryReader fresh = DirectoryReader.open(index.location.directory())) {
+        try (DirectoryReader fresh = index.opener.open()) {
             return IndexFixture.searcher(fresh).search(cursor.next(index.text), IndexFixture.HITS);
         }
     }
@@ -129,6 +184,6 @@ public class LuceneStorageBenchmark {
     @BenchmarkMode(Mode.SingleShotTime)
     @OutputTimeUnit(TimeUnit.MILLISECONDS)
     public long replaceAndCommit(Batch batch) throws IOException {
-        return IndexFixture.write(batch.location.directory(), batch.documents);
+        return IndexFixture.write(batch.output, batch.documents, ++batch.sequence);
     }
 }

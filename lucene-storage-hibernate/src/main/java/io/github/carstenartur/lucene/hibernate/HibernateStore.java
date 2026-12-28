@@ -56,6 +56,16 @@ final class HibernateStore {
     return false;
   }
 
+  SnapshotFiles snapshot() throws IOException {
+    return execute(true, s -> SnapshotFiles.capture(s, scope));
+  }
+
+  byte[] inline(String id) throws IOException {
+    return execute(false, s -> s.createSelectionQuery(
+        "select inlineData from LhdFile where fileId = :id", byte[].class)
+        .setParameter("id", id).getSingleResult());
+  }
+
   private static void requireOne(int count, String name) {
     if (count != 1) {
       throw new UncheckedIOException(new NoSuchFileException(name));
@@ -106,6 +116,34 @@ final class HibernateStore {
     try {
       execute(true, s -> s.insert(file));
       return file.fileId;
+    } catch (IOException failure) {
+      if (duplicate(failure)) {
+        throw new FileAlreadyExistsException(name);
+      }
+      throw failure;
+    }
+  }
+
+  void insertCopy(String name, int blockSize, long size, byte[] inline, List<byte[]> chunks)
+      throws IOException {
+    IndexFile file = new IndexFile(scope, name, blockSize);
+    file.fileSize = size;
+    file.inlineData = inline;
+    file.fileState = "R";
+    try {
+      execute(true, s -> {
+        s.insert(file);
+        // Keep individual JDBC batches bounded even when a whole file fits in one transaction.
+        int limit = Math.min(32, HibernateDirectory.MAX_BLOCK_SIZE / blockSize);
+        for (int i = 0; i < chunks.size(); i += limit) {
+          var batch = new java.util.ArrayList<IndexBlock>(limit);
+          for (int j = i; j < Math.min(i + limit, chunks.size()); j++) {
+            batch.add(new IndexBlock(file.fileId, j, chunks.get(j)));
+          }
+          s.insertMultiple(batch);
+        }
+        return null;
+      });
     } catch (IOException failure) {
       if (duplicate(failure)) {
         throw new FileAlreadyExistsException(name);
@@ -185,13 +223,21 @@ final class HibernateStore {
 
   void delete(String name) throws IOException {
     execute(true, s -> {
+      String key = Names.key(name);
+      // Most obsolete generations have no active readers. Unlink and reclaim in one statement.
+      int removed = s.createMutationQuery("""
+          delete LhdFile where namespaceKey = :ns and nameKey = :key and fileState = 'R' and pins = 0
+          """).setParameter("ns", scope).setParameter("key", key).executeUpdate();
+      if (removed == 1) {
+        return removed;
+      }
       // A tombstone key contains dashes, so it can never collide with a name digest.
       String tombstone = UUID.randomUUID().toString();
       requireOne(s.createMutationQuery("""
           update LhdFile set nameKey = :gone, fileState = 'D'
           where namespaceKey = :ns and nameKey = :key and fileState = 'R'
           """).setParameter("gone", tombstone).setParameter("ns", scope)
-          .setParameter("key", Names.key(name)).executeUpdate(), name);
+          .setParameter("key", key).executeUpdate(), name);
       return s.createMutationQuery("""
           delete LhdFile where namespaceKey = :ns and nameKey = :gone and pins = 0
           """).setParameter("ns", scope).setParameter("gone", tombstone).executeUpdate();

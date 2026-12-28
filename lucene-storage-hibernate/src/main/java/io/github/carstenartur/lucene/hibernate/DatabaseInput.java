@@ -4,6 +4,7 @@
  */
 package io.github.carstenartur.lucene.hibernate;
 
+import java.io.Closeable;
 import java.io.EOFException;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -20,13 +21,14 @@ final class DatabaseInput extends BufferedIndexInput {
   private final long start;
   private final long size;
   private final AtomicBoolean released;
-  private boolean owner;
+  private Closeable releasePin;
   private long current = -1;
   private byte[] data;
 
-  DatabaseInput(String description, HibernateStore store, IndexFile file, BlockCache cache) {
+  DatabaseInput(String description, HibernateStore store, IndexFile file, BlockCache cache,
+      Closeable releasePin) {
     this(description, store, file, cache, 0, file.fileSize, new AtomicBoolean());
-    owner = true;
+    this.releasePin = releasePin;
   }
 
   private DatabaseInput(String description, HibernateStore store, IndexFile file, BlockCache cache,
@@ -89,7 +91,7 @@ final class DatabaseInput extends BufferedIndexInput {
   @Override
   public DatabaseInput clone() {
     DatabaseInput copy = (DatabaseInput) super.clone();
-    copy.owner = false;
+    copy.releasePin = null;
     return copy;
   }
 
@@ -104,8 +106,8 @@ final class DatabaseInput extends BufferedIndexInput {
 
   @Override
   public void close() throws IOException {
-    if (owner && released.compareAndSet(false, true)) {
-      store.release(file.fileId);
+    if (releasePin != null && released.compareAndSet(false, true)) {
+      releasePin.close();
     }
     data = null;
     current = -1;

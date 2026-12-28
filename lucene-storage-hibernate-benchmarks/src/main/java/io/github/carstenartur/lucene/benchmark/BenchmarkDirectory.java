@@ -23,9 +23,9 @@ import io.github.carstenartur.lucene.hibernate.HibernateDirectory;
 record BenchmarkDirectory(Directory directory, Path path, HikariDataSource pool, SessionFactory factory)
         implements AutoCloseable {
 
-    static BenchmarkDirectory open(String backend) throws IOException {
+    static BenchmarkDirectory open(String backend, int blockSize, long cacheBytes) throws IOException {
         return switch (backend) {
-            case "H2", "POSTGRES" -> database(backend);
+            case "H2", "POSTGRES" -> database(backend, blockSize, cacheBytes);
             case "MMAP", "NIO" -> filesystem(backend);
             case "HEAP" -> new BenchmarkDirectory(new ByteBuffersDirectory(), null, null, null);
             default -> throw new IllegalArgumentException("Unknown backend " + backend);
@@ -43,7 +43,8 @@ record BenchmarkDirectory(Directory directory, Path path, HikariDataSource pool,
         }
     }
 
-    private static BenchmarkDirectory database(String backend) throws IOException {
+    private static BenchmarkDirectory database(String backend, int blockSize, long cacheBytes) throws IOException {
+        TrialEvidence.storageJar();
         String namespace = "jmh_" + UUID.randomUUID().toString().replace("-", "");
         HikariConfig config = new HikariConfig();
         config.setMinimumIdle(1);
@@ -62,11 +63,15 @@ record BenchmarkDirectory(Directory directory, Path path, HikariDataSource pool,
         orm.setProperty(AvailableSettings.STATEMENT_BATCH_SIZE, 32);
         HikariDataSource pool = new HikariDataSource(config);
         try {
+            if (backend.equals("POSTGRES")) {
+                TrialEvidence.latency(pool);
+            }
             // The native Configuration bootstrap looks up the connection provider by this key.
             orm.getProperties().put("hibernate.connection.datasource", pool);
             SessionFactory factory = orm.buildSessionFactory();
             try {
-                return new BenchmarkDirectory(new HibernateDirectory(factory, namespace), null, pool, factory);
+                return new BenchmarkDirectory(new HibernateDirectory(factory, namespace, blockSize, cacheBytes),
+                        null, pool, factory);
             } catch (IOException | RuntimeException e) {
                 factory.close();
                 throw e;

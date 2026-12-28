@@ -1,0 +1,108 @@
+diff --git a/taxonomy-workspace/pom.xml b/taxonomy-workspace/pom.xml
+--- a/taxonomy-workspace/pom.xml
++++ b/taxonomy-workspace/pom.xml
+@@ -94,8 +94,14 @@
+             <groupId>org.hsqldb</groupId>
+             <artifactId>hsqldb</artifactId>
+             <scope>test</scope>
+         </dependency>
++        <dependency>
++            <groupId>io.github.carstenartur</groupId>
++            <artifactId>lucene-storage-hibernate-search</artifactId>
++            <version>0.12.3-SNAPSHOT</version>
++            <scope>test</scope>
++        </dependency>
+         <dependency>
+             <groupId>org.hibernate.search</groupId>
+             <artifactId>hibernate-search-backend-lucene</artifactId>
+             <version>${hibernate-search-backend.version}</version>
+diff --git a/taxonomy-workspace/src/test/java/com/taxonomy/versioning/service/CommitIndexSearchRestartTest.java b/taxonomy-workspace/src/test/java/com/taxonomy/versioning/service/CommitIndexSearchRestartTest.java
+--- a/taxonomy-workspace/src/test/java/com/taxonomy/versioning/service/CommitIndexSearchRestartTest.java
++++ b/taxonomy-workspace/src/test/java/com/taxonomy/versioning/service/CommitIndexSearchRestartTest.java
+@@ -3,6 +3,8 @@
+ import com.taxonomy.versioning.model.ArchitectureCommitIndex;
+ import com.taxonomy.versioning.repository.ArchitectureCommitIndexRepository;
+ import com.taxonomy.workspace.service.RepositoryContext;
++import io.github.carstenartur.lucene.hibernate.HibernateDirectory;
++import io.github.carstenartur.lucene.hibernate.search.HibernateDirectoryProvider;
+ import jakarta.persistence.EntityManagerFactory;
+ import org.hibernate.cfg.Configuration;
+ import org.hibernate.search.backend.lucene.analysis.LuceneAnalysisConfigurationContext;
+@@ -219,17 +221,56 @@
+             }
+         }
+     }
+-
+-    private Database open(String ddl, String directoryType) {
+-        var configuration = new Configuration().addAnnotatedClass(ArchitectureCommitIndex.class)
+-                .addAnnotatedClass(HistoryIndexPurgeTarget.class)
+-                .setProperty("hibernate.connection.driver_class", "org.hsqldb.jdbc.JDBCDriver")
+-                .setProperty("hibernate.connection.url", "jdbc:hsqldb:file:" + directory.resolve("history") + ";shutdown=true;hsqldb.tx=mvcc")
+-                .setProperty("hibernate.connection.username", "sa")
+-                .setProperty("hibernate.connection.password", "")
+-                .setProperty("hibernate.hbm2ddl.auto", ddl)
+-                .setProperty("hibernate.search.backend.type", "lucene")
+-                .setProperty("hibernate.search.backend.directory.type", directoryType)
+-                .setProperty("hibernate.search.backend.directory.root", directory.resolve("lucene").toString())
++
++    @Test
++    void reusesDatabaseIndexAfterRestart() {
++        try (var storage = openIndexStorage("create");
++             var first = open("create", new HibernateDirectoryProvider(storage, "taxonomy-history"))) {
++            first.insert(ALICE, "a".repeat(40), "medical", Instant.parse("2026-11-22T10:00:00.123456789Z"));
++            first.insert(BOB, "b".repeat(40), "logistics");
++            assertThat(first.count()).isEqualTo(2);
++        }
++        // Both factories closed. HSQLDB shutdown=true forces reopening the test database.
++        assertThat(directory.resolve("history.properties")).isRegularFile();
++        try (var storage = openIndexStorage("validate")) {
++            // Check committed directory rows before opening the application or its startup lifecycle.
++            try (var session = storage.openSession()) {
++                long files = session.createSelectionQuery(
++                        "select count(f) from LhdFile f where f.fileState = 'R' and f.fileSize > 0",
++                        Long.class).getSingleResult();
++                assertThat(files).isPositive();
++            }
++            try (var restarted = open("validate", new HibernateDirectoryProvider(storage, "taxonomy-history"))) {
++                assertThat(restarted.count()).isEqualTo(2);
++                restarted.initialize();
++                assertThat(restarted.search(ALICE, "medical")).isOne();
++                assertThat(restarted.search(BOB, "logistics")).isOne();
++                assertThat(restarted.search(ALICE, "logistics")).isZero();
++                assertThat(restarted.search(BOB, "medical")).isZero();
++                assertThat(restarted.rebuilder.rebuilds).isZero();
++            }
++        }
++        assertThat(directory.resolve("lucene")).doesNotExist();
++    }
++
++    private org.hibernate.SessionFactory openIndexStorage(String ddl) {
++        var config = databaseConfiguration(ddl).setProperty("hibernate.search.enabled", "false");
++        HibernateDirectory.mappedClasses().forEach(config::addAnnotatedClass);
++        return config.buildSessionFactory();
++    }
++
++    private Configuration databaseConfiguration(String ddl) {
++        return new Configuration()
++                .setProperty("hibernate.connection.driver_class", "org.hsqldb.jdbc.JDBCDriver")
++                .setProperty("hibernate.connection.url", "jdbc:hsqldb:file:" + directory.resolve("history") + ";shutdown=true;hsqldb.tx=mvcc")
++                .setProperty("hibernate.connection.username", "sa")
++                .setProperty("hibernate.connection.password", "")
++                .setProperty("hibernate.hbm2ddl.auto", ddl);
++    }
++
++    private Database open(String ddl, Object directoryType) {
++        var configuration = databaseConfiguration(ddl).addAnnotatedClass(ArchitectureCommitIndex.class)
++                .addAnnotatedClass(HistoryIndexPurgeTarget.class)
++                .setProperty("hibernate.search.backend.type", "lucene")
+                 .setProperty("hibernate.search.backend.lucene_version", "9.12.3")
+                 .setProperty("hibernate.search.backend.analysis.configurer", Analysis.class.getName())
+@@ -236,4 +277,8 @@
+                 .setProperty("hibernate.search.schema_management.strategy", "create-or-validate")
+                 .setProperty("hibernate.search.indexing.plan.synchronization.strategy", "sync");
++        configuration.getProperties().put("hibernate.search.backend.directory.type", directoryType);
++        if ("local-filesystem".equals(directoryType)) {
++            configuration.setProperty("hibernate.search.backend.directory.root", directory.resolve("lucene").toString());
++        }
+         return new Database(configuration.buildSessionFactory());
+     }

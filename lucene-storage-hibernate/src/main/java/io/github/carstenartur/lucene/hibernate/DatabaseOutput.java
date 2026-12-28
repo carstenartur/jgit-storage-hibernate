@@ -92,7 +92,13 @@ final class DatabaseOutput extends IndexOutput {
     buffer = new byte[blockSize];
   }
 
-  private void abort(IOException failure) {
+  void cancel(Throwable failure) {
+    if (!closed) {
+      abort(failure);
+    }
+  }
+
+  private void abort(Throwable failure) {
     closed = true;
     try {
       store.discard(id);

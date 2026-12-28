@@ -3,6 +3,7 @@ package io.github.carstenartur.lucene.benchmark;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.SplittableRandom;
 
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
@@ -67,21 +68,25 @@ final class IndexFixture {
         return queries;
     }
 
-    static Query[] vectorQueries(int count) {
-        Query[] queries = new Query[32];
+    static Query[] vectorQueries(int count, int requested) {
+        if (requested < 1 || requested > count) {
+            throw new IllegalArgumentException("Invalid number of vector queries");
+        }
+        Query[] queries = new Query[requested];
         for (int i = 0; i < queries.length; i++) {
             queries[i] = new KnnFloatVectorQuery("embedding", vector((int) ((long) i * count / queries.length)), HITS);
         }
         return queries;
     }
 
-    static long write(Directory target, List<Document> documents) throws IOException {
+    static long write(Directory target, List<Document> documents, long batch) throws IOException {
         try (StandardAnalyzer analyzer = new StandardAnalyzer();
                 IndexWriter writer = new IndexWriter(target, new IndexWriterConfig(analyzer)
                         .setOpenMode(IndexWriterConfig.OpenMode.CREATE))) {
             for (Document document : documents) {
                 writer.addDocument(document);
             }
+            writer.setLiveCommitData(Map.of("batch", Long.toString(batch)).entrySet());
             return writer.commit();
         }
     }
@@ -92,21 +97,29 @@ final class IndexFixture {
         return searcher;
     }
 
-    static void populateAndVerify(Directory target, int count, Query[] text, Query[] vectors) throws IOException {
+    static void populateAndVerify(Directory target, ReaderOpener opener, LuceneStorageBenchmark.Parameters options,
+            Query[] text, Query[] vectors, boolean checkVectors) throws IOException {
         try (Directory source = new ByteBuffersDirectory()) {
-            write(source, documents(count));
+            write(source, documents(options.documents), 0);
             for (String file : source.listAll()) {
                 target.copyFrom(source, file, file, IOContext.DEFAULT);
             }
             target.sync(List.of(target.listAll()));
             target.syncMetaData();
-            try (DirectoryReader expected = DirectoryReader.open(source);
-                    DirectoryReader actual = DirectoryReader.open(target)) {
-                if (actual.numDocs() != count) {
+            TrialEvidence.index(target, options.blockSize, options.cacheBytes);
+            ReadFootprint trace = new ReadFootprint(source, options.blockSize);
+            try (DirectoryReader expected = DirectoryReader.open(trace);
+                    DirectoryReader actual = opener.open()) {
+                if (actual.numDocs() != options.documents) {
                     throw new IOException("Unexpected document count " + actual.numDocs());
                 }
+                trace.readAndReset(); // Exclude indexing, copying and opening the reader.
                 checkQueries(searcher(expected), searcher(actual), text);
-                checkQueries(searcher(expected), searcher(actual), vectors);
+                long termBytes = trace.readAndReset();
+                if (checkVectors) {
+                    checkQueries(searcher(expected), searcher(actual), vectors);
+                }
+                TrialEvidence.queries(termBytes, checkVectors ? trace.readAndReset() : -1, options.cacheBytes);
             }
         }
     }

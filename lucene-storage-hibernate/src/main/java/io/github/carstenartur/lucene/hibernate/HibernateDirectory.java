@@ -6,12 +6,14 @@ package io.github.carstenartur.lucene.hibernate;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import org.apache.lucene.index.DirectoryReader;
 import org.apache.lucene.store.AlreadyClosedException;
 import org.apache.lucene.store.ByteBuffersDataInput;
 import org.apache.lucene.store.ByteBuffersIndexInput;
@@ -105,6 +107,46 @@ public final class HibernateDirectory extends Directory {
     return new DatabaseOutput(store, name, blockSize);
   }
 
+  /**
+   * Import completed files up to 4 MiB in one transaction, including Lucene NRT cache flushes.
+   * Finish reading the source before borrowing a connection to avoid nested pool acquisition.
+   * The regular streaming path bounds memory for larger files.
+   */
+  @Override
+  public void copyFrom(Directory from, String source, String destination, IOContext context)
+      throws IOException {
+    ensureOpen();
+    long size;
+    byte[] inline = null;
+    var chunks = new ArrayList<byte[]>();
+    try (IndexInput input = from.openInput(source, IOContext.READONCE)) {
+      size = input.length();
+      if (size > Math.min(4L << 20, 128L * blockSize)) {
+        // Keep the original input generation even if the source is renamed concurrently.
+        try (var output = new DatabaseOutput(store, destination, blockSize)) {
+          try {
+            output.copyBytes(input, size);
+          } catch (IOException | RuntimeException failure) {
+            output.cancel(failure);
+            throw failure;
+          }
+        }
+        return;
+      }
+      if (size <= blockSize) {
+        inline = new byte[(int) size];
+        input.readBytes(inline, 0, inline.length);
+      } else {
+        for (long offset = 0; offset < size; offset += blockSize) {
+          byte[] bytes = new byte[(int) Math.min(blockSize, size - offset)];
+          input.readBytes(bytes, 0, bytes.length);
+          chunks.add(bytes);
+        }
+      }
+    }
+    store.insertCopy(destination, blockSize, size, inline, chunks);
+  }
+
   @Override
   public IndexOutput createTempOutput(String prefix, String suffix, IOContext context)
       throws IOException {
@@ -124,14 +166,28 @@ public final class HibernateDirectory extends Directory {
     IndexFile file = store.open(name);
     String description = "HibernateDirectory input " + name;
     if (file.fileSize > file.blockSize) {
-      return new DatabaseInput(description, store, file, cache);
+      return new DatabaseInput(description, store, file, cache, () -> store.release(file.fileId));
     }
-    byte[] bytes = file.fileSize == 0 ? new byte[0] : file.inlineData;
-    if (bytes == null || bytes.length != file.fileSize) {
+    return inlineInput(name, file.fileSize, file.inlineData);
+  }
+
+  static IndexInput inlineInput(String name, long length, byte[] payload) throws IOException {
+    byte[] bytes = length == 0 ? new byte[0] : payload;
+    if (bytes == null || bytes.length != length) {
       throw new IOException("Invalid inline payload for " + name);
     }
     return new ByteBuffersIndexInput(
-        new ByteBuffersDataInput(List.of(ByteBuffer.wrap(bytes))), description);
+        new ByteBuffersDataInput(List.of(ByteBuffer.wrap(bytes))), "HibernateDirectory input " + name);
+  }
+
+  /**
+   * Open the last commit against a fixed, batched view. Close the returned reader to release
+   * its generation pins. To see newer commits, call this method again. For incremental refresh
+   * via openIfChanged or SearcherManager, use the standard live directory instead.
+   */
+  public DirectoryReader openReader() throws IOException {
+    ensureOpen();
+    return SnapshotDirectory.open(store, cache);
   }
 
   @Override
