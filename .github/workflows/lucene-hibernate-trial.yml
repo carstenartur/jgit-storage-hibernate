@@ -1,4 +1,4 @@
-name: Lucene Hibernate default cache
+name: Lucene Hibernate 64 MiB cache
 on:
   push:
     branches: [feature/lucene-database-directory]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 3
     services:
       postgres:
         image: postgres:17
@@ -43,7 +43,7 @@ jobs:
       - name: Build the JMH harness and storage
         run: |
           mvn -B -ntp -q -pl lucene-storage-hibernate-benchmarks -am -Dmaven.test.skip=true -Djacoco.skip=true package
-      - name: Exercise a larger index with default cache and 2 ms latency
+      - name: Exercise a larger index with 64 MiB cache and 2 ms latency
         run: |
           set -euo pipefail
           harness="$PWD/lucene-storage-hibernate-benchmarks/target/benchmarks.jar"
@@ -69,7 +69,7 @@ jobs:
           ss=(-bm ss -wi 3 -i 8)
           backend=POSTGRES
           block=32768
-          cache=33554432
+          cache=67108864
           export LUCENE_REQUIRE_OVERSIZE=false
           arm=delayed
           export LUCENE_MIN_RTT_MS=1.5
@@ -83,7 +83,7 @@ jobs:
             curl -fsS -H "Content-Type: application/json" -d '{"name":"delay","type":"latency","stream":"downstream","attributes":{"latency":2}}' http://127.0.0.1:8474/proxies/pg/toxics
             export LUCENE_PG_URL=jdbc:postgresql://localhost:15432/lucene
           fi
-          run_trial new default-cache '.*knn$' "${ss[@]}" -p snapshot=true
+          run_trial new large-cache '.*knn$' "${ss[@]}" -p snapshot=true
           arm=local
           backend=MMAP
           run_trial new mmap '.*knn$' "${ss[@]}" -p snapshot=false
