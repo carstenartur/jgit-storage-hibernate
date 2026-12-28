@@ -1,5 +1,13 @@
 # Lucene Directory JMH comparison
 
+## Database or local filesystem
+
+For a deployment decision, start with the [PostgreSQL, SQL Server and local
+filesystem comparison](results/database-filesystem.md). It covers the
+same disk-backed reference index under a fixed JVM heap limit. It reports
+application memory and database memory separately. The in-memory backends
+remain optional controls for development.
+
 ## Vector search with a fixed cache
 
 [First paired experiment](https://github.com/carstenartur/jgit-storage-hibernate/actions/runs/52338198305) on PostgreSQL 17,
@@ -242,8 +250,11 @@ java -jar lucene-storage-hibernate-benchmarks/target/benchmarks.jar \
 ```
 
 For PostgreSQL, supply the JDBC URL, username and password in
-`LUCENE_PG_URL`, `LUCENE_PG_USER` and `LUCENE_PG_PASSWORD`. Add
-`-p backend=H2,POSTGRES,MMAP,NIO,HEAP` to the same run. Use a disposable
+`LUCENE_PG_URL`, `LUCENE_PG_USER` and `LUCENE_PG_PASSWORD`. For SQL Server,
+package with `-Plucene-mssql` and set `LUCENE_MSSQL_URL`, `LUCENE_MSSQL_USER`
+and `LUCENE_MSSQL_PASSWORD`. To compare both with local files, pass
+`-p backend=POSTGRES,MSSQL,MMAP,NIO` with the ordinary reader. For
+`snapshot=true`, select the database backends separately. Use a disposable
 database. Trials create tables and isolated namespaces, and remove their
 visible index files on normal teardown. Retained blocks and schema objects
 may remain. H2 uses an in-memory database. Its write times exclude the
@@ -256,8 +267,10 @@ physical durability cost of PostgreSQL or filesystem syncs.
 | `openReaderAndQuery` | µs | Open a fresh reader, run one term query, close the reader |
 | `replaceAndCommit` | ms | Open a single writer, replace the whole corpus, commit and close |
 
-The read trials build a seeded reference index in a `ByteBuffersDirectory`
-and copy the resulting files to the measured backend. Each synthetic commit
+With `LUCENE_REFERENCE_PATH`, read trials open the frozen reference using
+`NIOFSDirectory` and copy files straight to the target. Without this setting
+they build an in-memory reference in `ByteBuffersDirectory` for each trial.
+Each synthetic commit
 has a text field and a 64-dimensional vector. Before timing, the harness
 checks the document count, hit counts, top ten document IDs and scores
 against the reference for each term query and, in KNN trials, each vector query. It disables Lucene's query cache.
