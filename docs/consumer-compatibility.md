@@ -24,41 +24,25 @@ A baseline run executes the same consumer scripts without candidate substitution
 
 The exact commits live in `.github/consumer-compatibility.json` and are intentionally immutable during one library revision.
 
-The 0.12.2 development line uses consumer-owned baselines verified on 10 November
-2026. All three pinned revisions select the released 0.12.1 library. Candidate
-tests substitute only the library version, preserving each application's own
-dependency management and tests.
+All three consumer-owned scripts require Java 25. Baseline runs use the
+applications' released dependencies. Candidate runs change only the storage
+library selectors in disposable checkouts and retain each application's
+JGit version and dependency management.
 
-| Consumer | Immutable revision | Integration provenance |
+| Consumer | Pinned commit | JGit |
 |---|---|---|
-| audio-analyzer | [e4ee478](https://github.com/carstenartur/audio-analyzer/commit/e4ee478036b2b808a01623330c092a2055c5dc82) | Merged upgrade [#386](https://github.com/carstenartur/audio-analyzer/pull/386) and idempotent append correction [#387](https://github.com/carstenartur/audio-analyzer/pull/387) |
-| Taxonomy | [47d9466](https://github.com/carstenartur/Taxonomy/commit/47d94664f87ce3d0d5a932d96a0902d7139f1c9a) | Merged upgrade [#1440](https://github.com/carstenartur/Taxonomy/pull/1440) |
-| sandbox | [9f3a70a](https://github.com/carstenartur/sandbox/commit/9f3a70af0fed5b35f38f576d97a6607d54fc5249) | Merged upgrade [#1849](https://github.com/carstenartur/sandbox/pull/1849) |
+| audio-analyzer | [d4d178c7](https://github.com/carstenartur/audio-analyzer/commit/d4d178c76a16a737f8669ca7ad27048da1a68dc5) | `8.0.0.202612020050-r` |
+| Taxonomy | [ac57641f](https://github.com/carstenartur/Taxonomy/commit/ac57641f031b2ef759d1a64562b5dbccd6ea6444) | `7.8.1.202611041320-r` |
+| sandbox | [ba2ad41c](https://github.com/carstenartur/sandbox/commit/ba2ad41c798e56de3af87a46a88260cb5c5e5fdd) | `7.8.1.202611041320-r` |
 
-All three pins identify merged consumer revisions with verified consumer-owned
-0.12.1 baselines. The linked PRs record their integration and qualification.
-Taxonomy's merged revision preserves the fully verified PR tree
-`b15b085c563b57fd70579ea974a0e413cd4d6924`; Sandbox's merged revision preserves
-`44a70819d3e878dc743782e7538c06aecb332cfc`.
-
-The Audio revision includes a deterministic H2 regression for an identical
-concurrent append that commits between the duplicate lookup and aggregate read.
-Its existing recovery now recognizes that committed operation as an idempotent
-retry while retaining the checks for genuine revision, content and outbox conflicts.
-
-The original qualification of release 0.12.1 against the consumers' 0.12.0
-baselines is retained in the
-[tagged compatibility record](https://github.com/carstenartur/jgit-storage-hibernate/blob/v0.12.1/docs/consumer-compatibility.md).
+The [0.12.2 compatibility record](https://github.com/carstenartur/jgit-storage-hibernate/blob/v0.12.2/docs/consumer-compatibility.md)
+documents the earlier Java 21 checks.
 
 | Consumer | Library modules expected by the central gate | Consumer-owned authority |
 |---|---|---|
 | audio-analyzer | Core + Search | `audio-app` reactor verification, workflow-history/runtime linkage and packaged-JAR leakage checks |
 | Taxonomy | Core + Smart HTTP | Taxonomy's catalogue-driven schema/migration/Hibernate Search/PostgreSQL contract |
 | sandbox | Core + Search + Java Analysis | Core-only OSGi bridge, released server REST/search/analysis, legacy adoption and executable-JAR contracts |
-
-Taxonomy and Sandbox run their consumer-owned contracts on Java 25; audio-analyzer uses Java 21. All three pinned consumers select the published 0.12.1 library modules. Their baseline runs keep those version selectors and their consumer-owned dependency management, while candidate runs substitute the isolated library build into the same pinned checkouts.
-
-The library candidate is built with JDK 25. Its Core and Search modules still emit Java 21 bytecode, so the audio-analyzer candidate remains a Java 21 runtime check. Java Analysis and Architecture emit Java 25 bytecode because JDT Core 3.48 requires Java 25; Sandbox already runs that candidate on Java 25. The benchmark harness also targets Java 25. These requirements are independent of the JDK used to build the complete library reactor.
 
 Both central Sandbox matrix legs provide Elasticsearch 8.19.12, matching the consumer's own CI, so its real Elasticsearch test runs alongside the Surefire and Failsafe contracts.
 

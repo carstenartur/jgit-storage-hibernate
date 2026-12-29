@@ -30,6 +30,7 @@ jobs:
           - 7.7.1.202607240634-r
           - 7.8.0.202609011348-r
           - 7.8.1.202611041320-r
+          - 8.0.0.202612020050-r
 
     steps:
       - name: Checkout
@@ -77,7 +78,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: jgit-compatibility-java-21-${{ matrix.jgit }}
+          name: jgit-compatibility-java-25-${{ matrix.jgit }}
           path: |
             jgit-compatibility.log
             jgit-storage-hibernate-benchmarks/target/jgit-dfs-midx-capability.json

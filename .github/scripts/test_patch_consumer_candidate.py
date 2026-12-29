@@ -135,6 +135,57 @@ class ConsumerCandidatePatcherTest(unittest.TestCase):
             MODULE.patch(self.root, "0.9.1-SNAPSHOT")
 
 
+class ConsumerCheckoutTest(unittest.TestCase):
+    def test_existing_crlf_diff_is_allowed_but_new_wrapper_changes_fail(self) -> None:
+        step = workflow_script("candidate", "Patch only upstream library versions")
+        step = step.replace("${{ matrix.id }}", "sample")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "library").symlink_to(SCRIPT.parents[2], target_is_directory=True)
+            consumer = root / "consumer"
+            consumer.mkdir()
+
+            def git(*args: str) -> str:
+                return subprocess.check_output(
+                    ["git", "-c", "core.autocrlf=false", *args], cwd=consumer, text=True
+                ).strip()
+
+            git("init", "--quiet")
+            wrapper = consumer / "mvnw.cmd"
+            wrapper.write_bytes(b"@echo off\r\n")
+            pom = consumer / "pom.xml"
+            original = """<project><dependencies><dependency>
+<groupId>io.github.carstenartur</groupId>
+<artifactId>jgit-storage-hibernate-core</artifactId>
+<version>0.12.2</version>
+</dependency></dependencies></project>"""
+            pom.write_text(original, encoding="utf-8")
+            git("add", "pom.xml", "mvnw.cmd")
+            (consumer / ".gitattributes").write_text("*.cmd text eol=crlf\n", encoding="utf-8")
+            git("add", ".gitattributes")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+                "commit", "-qm", "Pin a CRLF wrapper")
+            wrapper.unlink()
+            git("checkout-index", "mvnw.cmd")
+            self.assertEqual("mvnw.cmd", git("diff", "--name-only"))
+            env = os.environ | {
+                "GITHUB_WORKSPACE": directory,
+                "CANDIDATE_VERSION": "0.13.0-SNAPSHOT",
+                "EXPECTED_MODULES": "jgit-storage-hibernate-core",
+            }
+            subprocess.run(["bash", "-c", step], cwd=root, env=env, check=True, capture_output=True)
+            self.assertEqual(b"@echo off\r\n", wrapper.read_bytes())
+            files = root / "consumer-evidence/sample/changed-files.txt"
+            self.assertEqual("pom.xml", files.read_text(encoding="utf-8").strip())
+
+            pom.write_text(original, encoding="utf-8")
+            altered = step.replace("python3 library/", "echo changed >> consumer/mvnw.cmd\npython3 library/", 1)
+            result = subprocess.run(["bash", "-c", altered], cwd=root, env=env,
+                                    capture_output=True, text=True)
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("Candidate substitution changed non-POM files", result.stderr)
+
+
 class ConsumerCandidateCacheIsolationTest(unittest.TestCase):
 
     def seed(self, root: Path, warm: bool) -> tuple[Path, Path]:

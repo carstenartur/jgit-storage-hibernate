@@ -7,7 +7,7 @@
   <parent>
     <groupId>io.github.carstenartur</groupId>
     <artifactId>jgit-storage-hibernate-parent</artifactId>
-    <version>0.12.3-SNAPSHOT</version>
+    <version>0.13.0-SNAPSHOT</version>
   </parent>
 
   <artifactId>jgit-storage-hibernate-architecture</artifactId>
@@ -17,8 +17,6 @@
   </description>
 
   <properties>
-    <!-- The public architecture API depends on the Java 25 analysis module. -->
-    <java.version>25</java.version>
     <jacoco.minimum.line>0.92</jacoco.minimum.line>
     <jacoco.minimum.branch>0.65</jacoco.minimum.branch>
   </properties>

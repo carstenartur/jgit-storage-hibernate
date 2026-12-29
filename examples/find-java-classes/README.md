@@ -1,6 +1,6 @@
 # Find Java classes in a Git commit
 
-Run this standalone example with JDK 21 or newer and Maven 3.9.x. The POM uses the published Java Analysis 0.12.2 library from Maven Central. The example runs without a database or an Eclipse installation.
+Run this standalone example with JDK 25 or newer and Maven 3.9.x. The POM uses the published Java Analysis 0.12.2 library from Maven Central. The example runs without a database or an Eclipse installation.
 
 ## Run the sample
 

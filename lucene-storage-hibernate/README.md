@@ -225,7 +225,7 @@ eight-block cache. The PostgreSQL latency and cache measurements are in the
 
 ## Verification
 
-Build with Maven 3.9+ and JDK 25. The runtime bytecode targets Java 21.
+Build with Maven 3.9+ and JDK 25. Applications using this module require Java 25 or later.
 
 ```sh
 mvn -B -ntp -pl lucene-storage-hibernate verify

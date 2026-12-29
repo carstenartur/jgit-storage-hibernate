@@ -6,19 +6,20 @@
       "id": "audio-analyzer",
       "displayName": "audio-analyzer",
       "repository": "carstenartur/audio-analyzer",
-      "ref": "e4ee478036b2b808a01623330c092a2055c5dc82",
+      "ref": "d4d178c76a16a737f8669ca7ad27048da1a68dc5",
       "defaultBranch": "master",
       "contractScript": ".github/jgit-storage-hibernate-contract.sh",
       "expectedModules": [
         "jgit-storage-hibernate-core",
         "jgit-storage-hibernate-search"
-      ]
+      ],
+      "javaVersion": "25"
     },
     {
       "id": "taxonomy",
       "displayName": "Taxonomy",
       "repository": "carstenartur/Taxonomy",
-      "ref": "47d94664f87ce3d0d5a932d96a0902d7139f1c9a",
+      "ref": "ac57641f031b2ef759d1a64562b5dbccd6ea6444",
       "defaultBranch": "main",
       "contractScript": ".github/jgit-storage-hibernate-contract.sh",
       "expectedModules": [
@@ -31,7 +32,7 @@
       "id": "sandbox",
       "displayName": "sandbox",
       "repository": "carstenartur/sandbox",
-      "ref": "9f3a70af0fed5b35f38f576d97a6607d54fc5249",
+      "ref": "ba2ad41c798e56de3af87a46a88260cb5c5e5fdd",
       "defaultBranch": "main",
       "contractScript": ".github/jgit-storage-hibernate-contract.sh",
       "expectedModules": [

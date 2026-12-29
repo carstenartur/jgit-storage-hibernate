@@ -14,6 +14,8 @@ from a release checkout outside GitHub. See [Publish to Maven Central](maven-cen
 
 - `io.github.carstenartur:jgit-storage-hibernate-parent`
 - `io.github.carstenartur:jgit-storage-hibernate-bom`
+- `io.github.carstenartur:lucene-storage-hibernate`
+- `io.github.carstenartur:lucene-storage-hibernate-search`
 - `io.github.carstenartur:jgit-storage-hibernate-core`
 - `io.github.carstenartur:jgit-storage-hibernate-security`
 - `io.github.carstenartur:jgit-storage-hibernate-smart-http`
@@ -29,14 +31,14 @@ from a release checkout outside GitHub. See [Publish to Maven Central](maven-cen
 The parent and BOM are POM-only artifacts. The benchmark artifact is for CI and release review, not
 normal runtime use. Smart HTTP, the Spring Boot integration, the standalone server and Testcontainers
 support are optional product paths and are versioned with the same reactor release as Core.
-Maven Central excludes the standalone server module. For a server deployment, use the OCI image.
+Maven Central excludes the standalone server and the local Lucene benchmark harness. For a server deployment, use the OCI image.
 
 ## Distribution channels
 
 | Channel | Role | Consumer authentication |
 |---|---|---|
-| Maven Central | Public Maven releases except the standalone server module | none |
-| Static `maven-repository` branch | Immutable public Maven releases for the full reactor | none |
+| Maven Central | Public releases of the libraries, parent, BOM and JGit benchmarks | none |
+| Static `maven-repository` branch | Immutable public Maven releases of deployable artifacts | none |
 | GHCR server image | Runnable PostgreSQL-backed Git Smart HTTP server | none after public-visibility verification |
 | GitHub Packages | Development Maven snapshots | GitHub token |
 | GitHub Releases | Notes and convenience artifacts | none |
@@ -129,20 +131,20 @@ version from the current snapshot, invokes the real release script with `DRY_RUN
 `SKIP_TESTS=true`, stages the complete repository locally and resolves the anonymous consumer's
 declared dependencies from a new empty Maven cache. This validates release layout without publishing.
 
-The current staged repository verifier requires the parent and BOM POMs plus the primary, source and
-Javadoc artifacts for Core, Security, Smart HTTP, Search, Java Analysis, Architecture and Benchmarks.
-These 30 files receive canonical SHA-256/SHA-512 evidence and a SHA-1 compatibility sidecar. The
-anonymous consumer imports the candidate BOM and resolves Core, Security, Smart HTTP, Search, Java
-Analysis and Architecture.
+The staged repository verifier requires the parent and BOM POMs plus the POM, primary JAR,
+sources and Javadoc for each of nine modules. These comprise both Lucene libraries, Core,
+Security, Smart HTTP, Search, Java Analysis, Architecture and the JGit benchmarks.
+The 38 files receive SHA-256/SHA-512 evidence and SHA-1 compatibility sidecars.
+The anonymous consumer imports the candidate BOM and resolves all eight libraries.
 
-Publication deploys and copies the entire reactor, including Spring Boot Autoconfigure, the Spring
+Publication also includes Spring Boot Autoconfigure, the Spring
 Boot Starter, Server and Testcontainers. Those four optional modules are published with Maven's
 SHA-1 sidecars, but are not yet included in the manifest's additional SHA-256/SHA-512 generation or
 the anonymous consumer contract. Publication completeness and automated verification coverage are
 therefore separate scopes.
 
 The same CI job additionally verifies the optional Central profile with empty
-Maven settings and a temporary signing key. It checks every reactor module,
+Maven settings and a temporary signing key. It checks every Central module,
 required checksum and GPG signature without uploading anything. The temporary
 key and test-signed bundle are not retained as release artifacts. See
 [Maven Central preparation](maven-central.md).
