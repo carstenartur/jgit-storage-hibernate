@@ -206,6 +206,16 @@ jobs:
           set -euo pipefail
           evidence="$GITHUB_WORKSPACE/consumer-evidence/${{ matrix.id }}"
           mkdir -p "$evidence"
+          # A committed CRLF wrapper can already differ after checkout under text eol=crlf.
+          # Require a clean baseline apart from line endings, then compare the entire
+          # non-POM diff before and after substitution, including binary and mode changes.
+          git -C consumer diff --exit-code --ignore-cr-at-eol HEAD
+          non_pom_diff() {
+            git -C consumer diff --binary HEAD -- . ':(exclude,glob)**/pom.xml'
+          }
+          before="$(mktemp)"
+          trap 'rm -f "$before"' EXIT
+          non_pom_diff > "$before"
           python3 library/.github/scripts/patch-consumer-candidate.py \
             --root consumer \
             --version "$CANDIDATE_VERSION" \
@@ -218,13 +228,13 @@ jobs:
           if actual != expected:
               raise SystemExit(f'Consumer modules differ from descriptor: expected={expected}, actual={actual}')
           PY
-          git -C consumer diff -- ':(glob)**/pom.xml' > "$evidence/pom-diff.patch"
-          git -C consumer diff --name-only > "$evidence/changed-files.txt"
-          if grep -Ev '(^|/)pom\.xml$' "$evidence/changed-files.txt" | grep -q .; then
+          if ! non_pom_diff | cmp -s "$before" -; then
             echo 'Candidate substitution changed non-POM files:' >&2
-            cat "$evidence/changed-files.txt" >&2
+            git -C consumer diff --name-only HEAD -- . ':(exclude,glob)**/pom.xml' >&2
             exit 1
           fi
+          git -C consumer diff HEAD -- ':(glob)**/pom.xml' > "$evidence/pom-diff.patch"
+          git -C consumer diff --name-only HEAD -- ':(glob)**/pom.xml' > "$evidence/changed-files.txt"
 
       - name: Install candidate subtree into isolated consumer Maven repository
         shell: bash
