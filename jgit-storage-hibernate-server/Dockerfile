@@ -9,8 +9,7 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked \
        | xargs -r -I{} cp {} /workspace/server.jar \
     && test -s /workspace/server.jar
 
-# The server uses only storage-facing modules, which still target Java 21.
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 LABEL org.opencontainers.image.title="jgit-storage-hibernate-server" \
       org.opencontainers.image.description="PostgreSQL-backed JGit Smart HTTP server with searchable history" \
       org.opencontainers.image.source="https://github.com/carstenartur/jgit-storage-hibernate" \

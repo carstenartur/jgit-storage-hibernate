@@ -7,10 +7,11 @@ passed this test on JDK 25 with [the storage revision f7b31a97](https://github.c
 The patch was applied only in a disposable checkout. Taxonomy's default
 configuration and the Taxonomy repository are unchanged.
 
-Use JDK 25, Maven 3.9 or later and a fresh, disposable checkout of Taxonomy. Start from the root of jgit-storage-hibernate. Both builds must use the same local Maven repository.
+Use JDK 25, Python 3, Maven 3.9 or later and a fresh, disposable checkout of Taxonomy. Start from the root of jgit-storage-hibernate. Both builds must use the same local Maven repository.
 
 ```sh
 set -eu
+candidate=$(python3 .github/scripts/verify-release-consistency.py --project-version)
 overlay="$PWD/lucene-storage-hibernate-search/compatibility/taxonomy/restart.patch"
 mvn -B -ntp -pl lucene-storage-hibernate-search -am -DskipTests install
 
@@ -18,7 +19,7 @@ cd ../Taxonomy
 test "$(git rev-parse HEAD)" = "ac57641f031b2ef759d1a64562b5dbccd6ea6444"
 git apply --check "$overlay"
 git apply "$overlay"
-sh ./mvnw -B -ntp -pl taxonomy-workspace -am -Dtaxonomy.frontend.skip=true \
+sh ./mvnw -B -ntp -pl taxonomy-workspace -am -Dtaxonomy.frontend.skip=true -Dlucene-storage-hibernate.candidate="$candidate" \
   -Dtest='CommitIndexSearchRestartTest#reusesDatabaseIndexAfterRestart' \
   -Dsurefire.failIfNoSpecifiedTests=false test
 grep -F 'name="reusesDatabaseIndexAfterRestart"' \

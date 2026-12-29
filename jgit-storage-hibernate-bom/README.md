@@ -32,8 +32,8 @@ published production coordinates are:
 - `io.github.carstenartur:jgit-storage-hibernate-java-analysis`
 - `io.github.carstenartur:jgit-storage-hibernate-architecture`
 
-The development BOM also aligns `lucene-storage-hibernate` and
-`lucene-storage-hibernate-search`. Use the source build for these experimental modules.
+Starting with 0.13.0 the BOM also aligns `lucene-storage-hibernate` and
+`lucene-storage-hibernate-search`. All modules in that line require [Java 25](../docs/consuming.md#java-runtime-and-build-requirements).
 The JMH harness stays outside the consumer BOM.
 
 ## Capability selection

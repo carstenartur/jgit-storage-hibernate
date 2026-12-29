@@ -13,9 +13,13 @@ The CI workflow `.github/workflows/jgit-compatibility.yml` verifies the full Mav
 | `7.7.0.202606012155-r` | Intermediate compatibility line. |
 | `7.7.1.202607240634-r` | Tested 7.7 maintenance release. |
 | `7.8.0.202609011348-r` | Tested 7.8 release used by existing consumers. |
-| `7.8.1.202611041320-r` | Current primary version used by the parent POM. |
+| `7.8.1.202611041320-r` | Maintenance line used by the pinned Taxonomy and Sandbox revisions. |
+| `8.0.0.202612020050-r` | Default version in the parent POM and the pinned Audio Analyzer revision. |
 
-The compatibility workflow runs the full reactor with JDK 25. Storage-facing artifacts still target Java 21; the optional Java/JDT Analysis and Architecture modules target Java 25. The audio-analyzer consumer contract separately exercises Core and Search on Java 21. See the [module runtime requirements](consuming.md#java-runtime-and-build-requirements).
+Every matrix entry runs the Maven reactor on JDK 25. All modules emit Java 25
+bytecode, including builds that override the JGit version. The standalone
+server runs on Java 25. See the [upgrade notes](consuming.md#java-runtime-and-build-requirements)
+and [real consumer checks](consumer-compatibility.md).
 
 ## Maven guardrails
 

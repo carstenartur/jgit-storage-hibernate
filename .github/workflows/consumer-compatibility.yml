@@ -14,6 +14,7 @@ on:
       - '.github/scripts/patch-consumer-candidate.py'
       - '.github/scripts/test_patch_consumer_candidate.py'
       - '.github/scripts/verify-consumer-compatibility.py'
+      - '.github/scripts/test_verify_consumer_compatibility.py'
       - '.github/scripts/summarize-consumer-compatibility.py'
       - '.github/scripts/test_summarize_consumer_compatibility.py'
       - '.github/workflows/consumer-compatibility.yml'
@@ -27,6 +28,7 @@ on:
       - '.github/scripts/patch-consumer-candidate.py'
       - '.github/scripts/test_patch_consumer_candidate.py'
       - '.github/scripts/verify-consumer-compatibility.py'
+      - '.github/scripts/test_verify_consumer_compatibility.py'
       - '.github/scripts/summarize-consumer-compatibility.py'
       - '.github/scripts/test_summarize_consumer_compatibility.py'
       - '.github/workflows/consumer-compatibility.yml'
@@ -78,6 +80,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 .github/scripts/test_verify_consumer_compatibility.py
           python3 .github/scripts/test_patch_consumer_candidate.py
           python3 .github/scripts/test_summarize_consumer_compatibility.py
           matrix="$(python3 .github/scripts/verify-consumer-compatibility.py)"

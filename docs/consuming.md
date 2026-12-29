@@ -10,25 +10,31 @@ io.github.carstenartur:jgit-storage-hibernate-search
 
 Core provides database-backed JGit repositories. Security is optional and adds a framework-neutral principal/group ACL schema plus deterministic repository/ref decisions. Search is optional and adds generic relational and Hibernate Search/Lucene projections. The higher-level `java-analysis` and `architecture` modules build on this foundation, but their module-owned persistence remains incubating; consult their module guides before registering those entities.
 
-The documented release line is **0.12.2**. It uses Java 21, JGit 7.8.1.202611041320-r, Hibernate ORM 7.4.14.Final and Hibernate Search 8.4.1.Final. Keep those versions aligned through the published BOM and tested deployment stack instead of overriding only one side of the stack.
+The documented release line is **0.12.2**.
 
 ## Java runtime and build requirements
 
-The current source tree uses JDT Core 3.48, whose class files require Java 25. Building the Maven reactor requires JDK 25. Maven keeps the runtime requirements explicit per module:
+**Starting with 0.13.0, Java 25 is the minimum runtime for every module.**
+The parent POM sets the Maven Enforcer minimum and compiler release from
+`java.version`. The server image builds and runs on Java 25. The BOM and
+parent contain metadata only.
 
-| Module | Minimum runtime / emitted bytecode |
-|---|---|
-| Core, Search, Security and Smart HTTP | Java 21 |
-| Spring Boot Autoconfigure and Starter | Java 21 |
-| Server and Testcontainers helper | Java 21 |
-| Java Analysis | Java 25 |
-| Architecture, which depends on Java Analysis | Java 25 |
-| Benchmark and integration-test harness | Java 25 |
-| Parent and BOM | Metadata only |
+For applications upgrading from the 0.12 line, make these checks before deployment.
 
-The parent declares `build.java.version=25` independently of the default `java.version=21`. Java Analysis, Architecture and Benchmarks override `java.version` to 25, which controls their compiler release. Adding one of these modules to an application therefore requires a Java 25 runtime. Adding Core or Search does not introduce JDT or raise the application's Java 21 minimum.
+1. Update the JDK in Maven, CI, application servers and container images. Verify
+   both `mvn --version` and the deployed JVM with `java -version`. Java 21
+   cannot load Java 25 class files (major version 69).
+2. Upgrade the storage modules together. The default stack uses JGit
+   `8.0.0.202612020050-r`, Hibernate ORM `7.4.18.Final` and Hibernate Search
+   `8.4.2.Final`. If your application manages JGit, keep all JGit artifacts
+   on one version from the [tested matrix](jgit-compatibility.md).
+3. For an existing Spring Boot history index, keep the configured directory
+   or follow the [database migration procedure](../lucene-storage-hibernate-search/README.md#spring-boot-history-search)
+   and rebuild before serving traffic. A Java upgrade alone does not move index files.
 
-The server image uses JDK 25 to build and a Java 21 runtime to execute. The audio-analyzer compatibility contract continues to run its Core/Search candidate on Java 21; Sandbox runs its Java Analysis candidate on Java 25. Earlier published releases, including 0.12.2, retain their recorded Java 21 requirements. Use the requirements of the selected release when consuming those artifacts.
+Applications that must remain on Java 21 can keep the storage modules from
+[0.12.2](https://github.com/carstenartur/jgit-storage-hibernate/blob/v0.12.2/docs/consuming.md).
+Selecting JGit 7 with the 0.13 line still requires Java 25.
 
 ## Supported databases and operating model
 

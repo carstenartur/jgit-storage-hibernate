@@ -9,7 +9,7 @@ diff --git a/taxonomy-workspace/pom.xml b/taxonomy-workspace/pom.xml
 +        <dependency>
 +            <groupId>io.github.carstenartur</groupId>
 +            <artifactId>lucene-storage-hibernate-search</artifactId>
-+            <version>0.12.3-SNAPSHOT</version>
++            <version>${lucene-storage-hibernate.candidate}</version>
 +            <scope>test</scope>
 +        </dependency>
          <dependency>

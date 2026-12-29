@@ -160,8 +160,8 @@ and released images `0.11.3+` use the narrower defaults below.
 | `JSH_ADMIN_PASSWORD` | none; startup validation rejects blank values | `0.11.2+` | Required password for authenticated use |
 | `JSH_DEFAULT_BRANCH` | `main` | `0.11.2+` | Symbolic `HEAD` target for new repositories |
 | `JSH_SEARCH_DIRECTORY` | unset | `0.11.2+` | Set to `/var/lib/jgit-storage/search` to use the persistent volume and keep an existing filesystem index. |
-| `JSH_SEARCH_DATABASE_DIRECTORY` | automatic | `0.12.3+` | Use true to switch existing projections to the database after removing any path. Use false for the filesystem volume. Rebuild and verify each index when switching storage. |
-| `JSH_SEARCH_CACHE_BYTES` | `67108864` | `0.12.3+` | Payload budget for each database directory. Zero disables the shared cache. |
+| `JSH_SEARCH_DATABASE_DIRECTORY` | automatic | `0.13.0+` | Use true to switch existing projections to the database after removing any path. Use false for the filesystem volume. Rebuild and verify each index when switching storage. |
+| `JSH_SEARCH_CACHE_BYTES` | `67108864` | `0.13.0+` | Payload budget for each database directory. Zero disables the shared cache. |
 | `JSH_INDEXING_THREADS` | `2` | `0.11.2+` | Bounded projection worker count, from 1 through 16 |
 | `JSH_INSPECTION_VIEWS_ENABLED` | `true` | `0.11.2+` | Create read-only PostgreSQL inspection views |
 | `JSH_REQUIRE_SECURE_TRANSPORT` | `false` | `0.11.2+` | Reject credentials received over requests that are not considered secure |

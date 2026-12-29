@@ -7,7 +7,7 @@
   <parent>
     <groupId>io.github.carstenartur</groupId>
     <artifactId>jgit-storage-hibernate-parent</artifactId>
-    <version>0.12.3-SNAPSHOT</version>
+    <version>0.13.0-SNAPSHOT</version>
   </parent>
 
   <artifactId>jgit-storage-hibernate-benchmarks</artifactId>
@@ -16,8 +16,6 @@
   <description>JMH comparisons of filesystem, database and Hibernate Search JGit workloads.</description>
 
   <properties>
-    <!-- The benchmark/test harness exercises Java Analysis and Architecture. -->
-    <java.version>25</java.version>
     <jacoco.skip>true</jacoco.skip>
     <japicmp.skip>true</japicmp.skip>
   </properties>
