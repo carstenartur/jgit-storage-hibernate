@@ -13,18 +13,26 @@
 
 <a id="git-history-as-indexed-application-knowledge"></a>
 
-## Store Git repositories in PostgreSQL with JGit and Hibernate
+<a id="store-git-repositories-in-postgresql-with-jgit-and-hibernate"></a>
 
-**Give application data a Git history without managing a separate `.git` directory for each repository.** Embed the library in a Java application or run the standalone Git server. Developers can use familiar commits, branches and merges while PostgreSQL stores the Git packs, refs and reflogs.
+## Store Git repositories in relational databases with JGit and Hibernate
+
+**Give your application data a Git history without managing a separate `.git` directory for each repository.** Embed JGit in your Java application and use familiar commits, branches and merges to version workflows, policies or models.
+
+Use the same JGit repository API with **PostgreSQL, Microsoft SQL Server, Oracle, HSQLDB or H2**. Core, Search and Security each ship database-specific Flyway migrations and have integration tests for all five databases. Check the [database support matrix](docs/consuming.md#supported-databases-and-operating-model) for tested versions, installation requirements and Spring Boot limitations.
+
+Prefer a standalone Git remote? The published Docker image runs a Git server over HTTP and requires PostgreSQL.
 
 For example, a purchasing team changes its approval policy. [Which revision first required a second approver?](#version-application-data-with-git) JGit can read the original version by commit ID. For frequent audit queries, the optional Search module indexes history by author, date, path and text. The index is rebuildable from Git.
 
-### What PostgreSQL stores
+<a id="what-postgresql-stores"></a>
+
+### How Git data is stored
 
 - **Repository data.** Core writes pack data in chunks. Readers see a pack only after publication. A normal JGit ref update and its reflog entry commit together in a repository-scoped transaction.
 - **Search data, if enabled.** The relational history tables and optional [database-backed Lucene directory](lucene-storage-hibernate/README.md) let applications query past changes without walking the entire history each time. Indexing and application writes have [separate transaction boundaries](#transaction-safe-database-publication).
 
-The published server image uses PostgreSQL. Embedded applications can also use [other supported databases](docs/consuming.md#supported-databases-and-operating-model). Core works independently of the optional Security and Smart HTTP modules.
+Core works independently of the optional Security and Smart HTTP modules.
 
 ## Choose your starting point
 
