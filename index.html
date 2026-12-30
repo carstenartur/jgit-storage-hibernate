@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>jgit-storage-hibernate — Store Git repositories in PostgreSQL</title>
-  <meta name="description" content="Version application data with JGit and Hibernate. Embed Git in Java or run a PostgreSQL-backed Git server. Explore tested examples and JMH benchmarks.">
+  <title>jgit-storage-hibernate — Git history in your database</title>
+  <meta name="description" content="Embed Git in Java with JGit and Hibernate. Store repositories in PostgreSQL, Microsoft SQL Server, Oracle, HSQLDB or H2. Try the standalone server with PostgreSQL.">
   <link rel="canonical" href="https://carstenartur.github.io/jgit-storage-hibernate/">
   <style>
     :root {
@@ -46,9 +46,12 @@
     .kicker::before { content: ""; width: 1.9rem; height: 2px; margin-right: .7rem; display: inline-block; vertical-align: middle; background: currentColor }
     h1, h2, p, figure, pre { margin: 0 }
     h1, h2 { font-weight: 710; text-wrap: balance }
-    h1 { font-size: clamp(3.2rem, 6.05vw, 5.2rem); line-height: 1.04; letter-spacing: -.066em; margin: .22em 0 .3em }
+    h1 { font-size: clamp(3.2rem, 5.65vw, 4.9rem); line-height: 1.04; letter-spacing: -.066em; margin: .22em 0 .3em }
     h1 span { color: var(--green) }
     p { color: var(--muted); max-width: 54ch; text-wrap: pretty }
+    .engines { margin-top: 1.1rem; color: var(--ink); font-weight: 650; text-wrap: balance }
+    .databases { border-top: 1px solid var(--line); padding-block: 2.5rem }
+    .databases p + p { margin-top: .8rem }
     .summary { font-size: clamp(1.1rem, 1.48vw, 1.26rem); max-width: 44ch; line-height: 1.55 }
     .links { gap: .9rem; margin-top: 1.85rem }
     .button { padding: .8rem 1.2rem; border: 1px solid var(--ink); border-radius: 7px; color: var(--ink); justify-content: center; font-size: 1rem }
@@ -149,11 +152,12 @@
     <div class="wrap hero">
       <div>
         <div class="kicker">JGit &amp; Hibernate</div>
-        <h1>Git history in<br><span>PostgreSQL.</span></h1>
-        <p class="summary">Version workflows and models with Git. Embed JGit in Java or run a Git server over HTTP. Keep packs, refs and reflogs in PostgreSQL without managing a separate <code>.git</code> directory for each repository.</p>
+        <h1>Git history in<br><span>your database.</span></h1>
+        <p class="summary">Version workflows and models with Git. Embed JGit in your Java application and store repositories in the database you already use, without a separate <code>.git</code> directory for each repository.</p>
+        <p class="engines">PostgreSQL · Microsoft SQL Server · Oracle · HSQLDB · H2</p>
         <div class="links">
-          <a class="button primary" href="https://github.com/carstenartur/jgit-storage-hibernate/blob/main/jgit-storage-hibernate-server/README.md#run-the-published-release">Run with Docker <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="button" href="https://github.com/carstenartur/jgit-storage-hibernate#five-minute-production-setup">Embed in Java <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="button primary" href="https://github.com/carstenartur/jgit-storage-hibernate#five-minute-production-setup">Embed in Java <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="button" href="https://github.com/carstenartur/jgit-storage-hibernate/blob/main/jgit-storage-hibernate-server/README.md#run-the-published-release">Try with PostgreSQL <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
         <a class="bench-link" href="dev/bench/">
           <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2v16h16M6 15V9m5 6V3m5 12V6"/></svg>
@@ -227,6 +231,17 @@
         </g>
       </svg>
     </div>
+
+    <section class="wrap split databases" id="databases">
+      <div>
+        <h2>Choose your database</h2>
+        <a class="jump" href="https://github.com/carstenartur/jgit-storage-hibernate/blob/main/docs/consuming.md#supported-databases-and-operating-model">Compare supported versions and limitations <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div>
+        <p>Use the same JGit API to commit changes, create branches and read history across all five databases. The library stores Git packs, refs and reflogs in relational tables. Each backend has its own schema migrations and integration tests.</p>
+        <p>For a standalone Git server, the published Docker image uses PostgreSQL exclusively.</p>
+      </div>
+    </section>
 
     <section class="example" id="example">
       <div class="wrap split">
