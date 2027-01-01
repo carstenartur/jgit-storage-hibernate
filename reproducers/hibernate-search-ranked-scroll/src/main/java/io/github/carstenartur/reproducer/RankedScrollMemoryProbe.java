@@ -56,6 +56,11 @@ public final class RankedScrollMemoryProbe {
     if (documents < 1 || chunkSize < 1 || chunkSize > documents || budget < 1) {
       throw new IllegalArgumentException("Require documents >= chunk-size >= 1 and a positive budget");
     }
+    int stopAfter = Integer.parseInt(System.getProperty("probe.stopAfterChunks", "0"));
+    if (stopAfter < 0 || (long) stopAfter * chunkSize >= documents) {
+      throw new IllegalArgumentException("Use zero for full traversal or stop before the last page");
+    }
+    int targetRows = stopAfter == 0 ? documents : stopAfter * chunkSize;
     Files.createDirectories(output);
     List<Snapshot> snapshots = new ArrayList<>();
     String lifecycle;
@@ -64,11 +69,11 @@ public final class RankedScrollMemoryProbe {
       snapshots.add(snapshot(output, "before_open", 0));
       // The method boundary releases the raw SearchScroll and its final result before after_close.
       if (Boolean.getBoolean("probe.searchAfter")) {
-        consumeFixedReader(factory, documents, chunkSize, output, snapshots);
+        consumeFixedReader(factory, documents, chunkSize, targetRows, output, snapshots);
       } else {
-        consume(factory, documents, chunkSize, output, snapshots);
+        consume(factory, documents, chunkSize, targetRows, output, snapshots);
       }
-      snapshots.add(snapshot(output, "after_close", documents));
+      snapshots.add(snapshot(output, "after_close", targetRows));
       var statistics = factory.getStatistics();
       if (statistics.getEntityLoadCount() != 0 || statistics.getPrepareStatementCount() != 0) {
         throw new AssertionError("Compact field projections must not hydrate entities or issue SQL");
@@ -95,6 +100,7 @@ public final class RankedScrollMemoryProbe {
             + "hibernate-search=" + org.hibernate.search.engine.Version.versionString() + "\n"
             + "lucene=" + org.apache.lucene.util.Version.LATEST + "\n"
             + "documents=" + documents + "\nchunk-size=" + chunkSize + "\n"
+            + "stop-after-chunks=" + stopAfter + "\n"
             + "maximum-heap-bytes=" + Runtime.getRuntime().maxMemory() + "\n"
             + "measurement=HotSpot DiagnosticCommand.gcClassHistogram; -all omitted\n"
             + "retained-hit-budget=" + (budget == Long.MAX_VALUE ? "unset" : budget) + "\n"
@@ -142,7 +148,8 @@ public final class RankedScrollMemoryProbe {
 
   // Single-tenant fixture with default scoring only. A scope reader exposes all tenants.
   private static void consumeFixedReader(
-      SessionFactory factory, int documents, int chunkSize, Path output, List<Snapshot> snapshots)
+      SessionFactory factory, int documents, int chunkSize, int targetRows,
+      Path output, List<Snapshot> snapshots)
       throws Exception {
     try (var session = factory.openSession()) {
       var search = Search.session(session);
@@ -189,20 +196,24 @@ public final class RankedScrollMemoryProbe {
               throw new AssertionError("Live index did not change");
             }
           }
-          if ((chunks & (chunks - 1)) == 0 || expected.rows == documents) {
+          if ((chunks & (chunks - 1)) == 0 || expected.rows == targetRows) {
             snapshots.add(snapshot(output, "chunk_" + chunks, expected.rows));
             java.lang.ref.Reference.reachabilityFence(page);
           }
+          if (targetRows < documents && expected.rows >= targetRows) {
+            break;
+          }
         }
-        if (expected.rows != documents) {
-          throw new AssertionError("Expected " + documents + " rows, got " + expected.rows);
+        if (expected.rows != targetRows) {
+          throw new AssertionError("Expected " + targetRows + " rows, got " + expected.rows);
         }
       }
     }
   }
 
   private static void consume(
-      SessionFactory factory, int documents, int chunkSize, Path output, List<Snapshot> snapshots)
+      SessionFactory factory, int documents, int chunkSize, int targetRows,
+      Path output, List<Snapshot> snapshots)
       throws Exception {
     try (var session = factory.openSession();
         SearchScroll<List<?>> scroll = Search.session(session)
@@ -219,12 +230,15 @@ public final class RankedScrollMemoryProbe {
       int chunks = 0;
       while (consumeChunk(scroll, chunkSize, expected)) {
         chunks++;
-        if ((chunks & (chunks - 1)) == 0 || expected.rows == documents) {
+        if ((chunks & (chunks - 1)) == 0 || expected.rows == targetRows) {
           snapshots.add(snapshot(output, "chunk_" + chunks, expected.rows));
         }
+        if (targetRows < documents && expected.rows >= targetRows) {
+          break;
+        }
       }
-      if (expected.rows != documents) {
-        throw new AssertionError("Expected " + documents + " rows, got " + expected.rows);
+      if (expected.rows != targetRows) {
+        throw new AssertionError("Expected " + targetRows + " rows, got " + expected.rows);
       }
     }
   }

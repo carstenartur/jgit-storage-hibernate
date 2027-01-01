@@ -146,3 +146,26 @@ filters, and the stored field representation is backend-specific. Do not copy
 this path into a tenant-aware service. Each page reruns the query. The budget
 only applies to sampled live ranked hits, excluding the index itself. Full GC
 during sampling and the extra write preclude a throughput comparison.
+
+### Close a ranked cursor before exhaustion
+
+After building the classpath above, run the following matrix in fresh JVMs.
+The page size splits groups of four equal timestamps. Page 17 also checks
+sampling away from powers of two. Both paths check each projected row
+against the same ordered prefix and release the cursor before the final
+histogram. A positive `probe.stopAfterChunks` must leave at least one
+unread hit. Zero (the default) checks exhaustion including the final short
+page. This exercises a normal early close. Interrupts are a separate case.
+
+```sh
+for stop in 1 17 0; do
+  for mode in false true; do
+    budget=
+    if [ "$mode" = true ]; then budget=257; fi
+    java -Xms128m -Xmx384m -Dprobe.searchAfter=$mode -Dprobe.stopAfterChunks=$stop \
+      -cp "target/classes:$(cat target/classpath)" \
+      io.github.carstenartur.reproducer.RankedScrollMemoryProbe \
+      10000 257 "target/close-$stop-$mode" $budget || exit 1
+  done
+done
+```
