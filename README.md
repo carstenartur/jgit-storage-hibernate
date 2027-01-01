@@ -203,7 +203,7 @@ A released multi-architecture image is available for users who need a runnable P
 Smart HTTP endpoint rather than a Java library integration:
 
 ```text
-ghcr.io/carstenartur/jgit-storage-hibernate-server:0.12.2
+ghcr.io/carstenartur/jgit-storage-hibernate-server:0.13.0
 ```
 
 The image does not contain its own PostgreSQL server or the host-side Compose configuration. The
@@ -239,7 +239,7 @@ quick start, compatibility matrix, source-build override, digest pinning and pro
 
 ## Five-minute production setup
 
-The documented release line is **0.12.2**. This PostgreSQL walkthrough uses JDK 25. See the [Java 25 and JGit 8 upgrade notes](docs/consuming.md#java-runtime-and-build-requirements) before updating from the 0.12 line. See the [database support matrix](docs/consuming.md#supported-databases-and-operating-model) for all supported backends, tested release versions and the Spring Boot and server-image boundaries.
+The documented release line is **0.13.0**. This PostgreSQL walkthrough uses JDK 25. See the [Java 25 and JGit 8 upgrade notes](docs/consuming.md#java-runtime-and-build-requirements) before updating from the 0.12 line. See the [database support matrix](docs/consuming.md#supported-databases-and-operating-model) for all supported backends, tested release versions and the Spring Boot and server-image boundaries.
 
 ### 1. Add the Core dependency from Maven Central
 
@@ -249,7 +249,7 @@ Maven resolves this release from Central by default. Add the following dependenc
 <dependency>
   <groupId>io.github.carstenartur</groupId>
   <artifactId>jgit-storage-hibernate-core</artifactId>
-  <version>0.12.2</version>
+  <version>0.13.0</version>
 </dependency>
 ```
 

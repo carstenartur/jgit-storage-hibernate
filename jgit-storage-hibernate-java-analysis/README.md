@@ -62,7 +62,7 @@ The current source version requires Java 25 because JDT Core 3.48 uses Java 25 c
 <dependency>
   <groupId>io.github.carstenartur</groupId>
   <artifactId>jgit-storage-hibernate-java-analysis</artifactId>
-  <version>0.12.2</version>
+  <version>0.13.0</version>
 </dependency>
 ```
 
