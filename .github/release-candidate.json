@@ -1,8 +1,0 @@
-{
-  "next_development_version": "0.13.1-SNAPSHOT",
-  "prepared_at": "2027-01-01T08:05:03+00:00",
-  "release_version": "0.13.0",
-  "request_branch": "release-request/0.13.0",
-  "schema_version": 1,
-  "source_commit": "22684d61a1382e36d7f4d63f572c39a3ff47d600"
-}

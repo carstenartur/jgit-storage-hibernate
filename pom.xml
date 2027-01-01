@@ -6,7 +6,7 @@
 
   <groupId>io.github.carstenartur</groupId>
   <artifactId>jgit-storage-hibernate-parent</artifactId>
-  <version>0.13.0</version>
+  <version>0.13.1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>jgit-storage-hibernate Parent</name>
@@ -63,7 +63,7 @@
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <project.build.outputTimestamp>2027-01-01T08:05:03Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2027-01-01T08:46:11Z</project.build.outputTimestamp>
 
     <lucene.version>9.12.3</lucene.version>
     <jgit.version>8.0.0.202612020050-r</jgit.version>
