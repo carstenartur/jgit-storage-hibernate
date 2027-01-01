@@ -1,0 +1,351 @@
+{
+  "canonicalChecksums": [
+    "sha256",
+    "sha512"
+  ],
+  "compatibilityChecksums": [
+    "sha1"
+  ],
+  "files": [
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-architecture/0.13.0/jgit-storage-hibernate-architecture-0.13.0-javadoc.jar",
+      "sha1": "9db3f5ab0eea8a5b02b518c2eb9e7457503cb9a9",
+      "sha256": "79ab7e6381c7aeb5663e2ce6212ea3786b1fd2dbda7ea7a0bc7c98bede2163b6",
+      "sha512": "14798d06a744643b39c1005730dd07daa3ebb353a5023a61e9576cceb70d43ac3dfb43e35fb03e7ea616d43a503d0cc2f91a3372c343930a555031737235715c",
+      "size": 250374
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-architecture/0.13.0/jgit-storage-hibernate-architecture-0.13.0-sources.jar",
+      "sha1": "1ffeebddb74869d28062510b2e0ad48081513358",
+      "sha256": "0f0e9a684a2f5a62aece3c8ea69c8749ca8682628acbe5d56bf9b9fc35d1f043",
+      "sha512": "5a2ed359ff317d180558a108214f2d735a5aab99a40f824d0ef95166d69ba6c99f41df67860d928d1c4fb388408969224a368e6e4285bf19bc3da6fb97877d8a",
+      "size": 23883
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-architecture/0.13.0/jgit-storage-hibernate-architecture-0.13.0.jar",
+      "sha1": "c9b72019e62cc7fc164d7ad6f90b9316cae2bc44",
+      "sha256": "d4ecf3eb3de576742aef4bf6aa78b4961e41f80864888478c6db2b93a62d2ab5",
+      "sha512": "849bb242816275b7b4c5532fbe762a0e9472ee6da16e582622f2534b5a3a36f75b05c4f983e3f4c510a74966641df016ea2ac29c79c33344e0aceb2bbba0b35d",
+      "size": 44470
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-architecture/0.13.0/jgit-storage-hibernate-architecture-0.13.0.pom",
+      "sha1": "c6272791a426aa83b996147afd2c1d37787f8890",
+      "sha256": "e18e0866239b0476d522884335350fb265dca73dd417260f01729027968cd3b2",
+      "sha512": "2a4259a10be7b9171c909e2d5c6e32e2b405941464e926cb8c9d7d35331e7edc47948e9a8f07550e40b8cf44d6da9d10cd2e9b1c0b41d68881b5ad6b97268765",
+      "size": 2156
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-benchmarks/0.13.0/jgit-storage-hibernate-benchmarks-0.13.0-javadoc.jar",
+      "sha1": "3f2e97bbba9572fe8dc3e9c4dbfe2c0dab9f2b33",
+      "sha256": "8f4f60434332030dc1ab1058d547390022bcf625a8cd19cbcbf30cf94bbe4c82",
+      "sha512": "23612555cd1067dcfc4172c8862a877682fe158c443064394dc04aa4b4171341216557647f0f0daffa56de881d1b94faa4c44446a9d45c50f5c13174f8461a79",
+      "size": 1264164
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-benchmarks/0.13.0/jgit-storage-hibernate-benchmarks-0.13.0-sources.jar",
+      "sha1": "94db52fc5e59ee1153224eef96395af7df5e0316",
+      "sha256": "46ab554e1d0a8ca81152034e9a8ea62d7e73d23f8a97a97358a17e93fd07881c",
+      "sha512": "b45236c7ccabb23fa8bcc3893cc8fb7bbed3c04f0ef3df3e9f67967d5dd1aa47cdab385236c1f1f9336830df0b720e127c68dd78880f773f8f34a1490ba0772d",
+      "size": 376882
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-benchmarks/0.13.0/jgit-storage-hibernate-benchmarks-0.13.0.jar",
+      "sha1": "6e759e43dfc246049208532f05e58abc72f897b0",
+      "sha256": "07117d17dfd9e313a8a58614a26c13f00806187846c29c3c8c4bfeaefbddf24b",
+      "sha512": "d8d9120560ce8f61b533b3e42ee11628cd597a7b50cf08e9a1647ce2598b67f7226060a6b03bfa1cf0f8d94a5ac9d68b47edd6d81cd97a586c8dc4295b2f7557",
+      "size": 760101
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-benchmarks/0.13.0/jgit-storage-hibernate-benchmarks-0.13.0.pom",
+      "sha1": "224049a4afa24e8bf7f2ccd04eb4fb3670d1a600",
+      "sha256": "8168b3138fe42224569706e60e146dc04222441604c3f0e2173c353d22f22617",
+      "sha512": "512fc3c959c2354b39e2b20317106af44baf2602b15628bac34747a481f3de0e23b51c216cc42d188509f3cee8536f911cf7038227244ea3b6ee788d06940cef",
+      "size": 10634
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-bom/0.13.0/jgit-storage-hibernate-bom-0.13.0.pom",
+      "sha1": "de8986e4d0e296eaf5c9ccb91fc148d70e5da970",
+      "sha256": "5765b39e1bce13e8a1936072d37926897a1a5ce111622250c2832580ed82b696",
+      "sha512": "1b0569eca0e1c822002f8860627e201a011ba199eb0a830981105c67cdff75915e825377eff5e59f15e37e5b624d19fdb10c02f7d7d16a9107e1bcb8fcf11fbb",
+      "size": 3305
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-core/0.13.0/jgit-storage-hibernate-core-0.13.0-javadoc.jar",
+      "sha1": "d4712a70da8c381b89f17e77f48dafb4ab5b852d",
+      "sha256": "d1904f7b0ac7a82b19728b0a4d15433bc66a66773221589cda1bb55550db06fc",
+      "sha512": "c0f8353723abb7e33d8bbfba0d4ef8d0363979dbce0edfb80a9f8e6acb9328fc116a6a1df0cddfc1933e4c72cde155bcb6767f3c815dc129f8b431ce577bbee3",
+      "size": 562052
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-core/0.13.0/jgit-storage-hibernate-core-0.13.0-sources.jar",
+      "sha1": "3b663ef9130f014048988227fba2cdf76fae5b4b",
+      "sha256": "8696d369d979071a9c1fe38fd25ac3e5191620cea5db53213dfb7b15171f5502",
+      "sha512": "5fc5b820e2a2a1e235ec70879c55edc8a6299e37a13823548d5db3a7921359976e03de46238661d36542d5a8c2b64569b30a07bfc97dbecc2b4b5ebfdd5901a0",
+      "size": 176458
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-core/0.13.0/jgit-storage-hibernate-core-0.13.0.jar",
+      "sha1": "1e01c65d96b14be7b65c9ef88964010d1dbf4ef1",
+      "sha256": "8a1db15e56a628aa2de549fdef9e3de1d081d4c22fb0b5d4ecfd0fa181efe4dc",
+      "sha512": "180fdbdd1170b20548f87bcf5ee06b84d1c1411727cb74711acdaf491cc4f0be000ef13e67543dac5576eca3482e7d1ceba0baf57a7c005ebd787e68d84b2396",
+      "size": 332281
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-core/0.13.0/jgit-storage-hibernate-core-0.13.0.pom",
+      "sha1": "73531b07d70f9a0276646948b4ccdbc2d6b3f7cd",
+      "sha256": "7e1c3d6b100703d42c5ba410dfc548100c9c5f175d94efcb48f665daefaa470b",
+      "sha512": "b7ab19286217e7c26375ad2b16913804641cc80b869b929dd4e93d8884e567f6a98b11f50bc79b24e84579eb499ecbb6ee7873ae03955142b0c3ba764379212b",
+      "size": 5033
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-java-analysis/0.13.0/jgit-storage-hibernate-java-analysis-0.13.0-javadoc.jar",
+      "sha1": "b9b896ce3c2ff18e888013e4927190cbf8665b40",
+      "sha256": "f4fe329120b14d9f1fda51f23952f6390d1553a3717c4e5b5635d0b36a1ce071",
+      "sha512": "81a279ac5a91b59cb2fac81d5c904ed8cef403c2e1ba02e69bf123666860768320e7ce502b3d9fb03010579968a08d368ac59fc40204a3b27723695a3fd701a8",
+      "size": 546662
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-java-analysis/0.13.0/jgit-storage-hibernate-java-analysis-0.13.0-sources.jar",
+      "sha1": "0f0fa787f6c9cb89732f18338f26980560e61572",
+      "sha256": "ad31b90b6b5f5a69c9f15797bcf202542405f45d25aa9a7947131305b2ca32cc",
+      "sha512": "a6da6bf82112cb2cac1e1329dd55f6b1a9a92a2a6ae1b25d0e2ba8ce4dd5ff481e8010ba776c049632ed286f690eeea5f701c4b7ef6844b4f0765701197ed289",
+      "size": 82026
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-java-analysis/0.13.0/jgit-storage-hibernate-java-analysis-0.13.0.jar",
+      "sha1": "d4f9f768df44ce2e01630f8c1afadeb0f24dcc7c",
+      "sha256": "913b1bf7f22fe88b66d2fb8875c677865446540415aa9f8ba47ef17858e5408f",
+      "sha512": "4ac38cbe78c80d3862e26429ddb6fe6b92c2505f329f8930bc1a19c5f30d931c040c114fd2f0d25856b6198463ab6924aa457c93c602c8c569fe1f1d4ea699cb",
+      "size": 195440
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-java-analysis/0.13.0/jgit-storage-hibernate-java-analysis-0.13.0.pom",
+      "sha1": "b301057afced799b2a1204c6cc982bcfcba49a3e",
+      "sha256": "ce580b36c138dc4e41350567c9f12e8b7ba8fc0031226f21b071ff7cbc37d0f5",
+      "sha512": "7c351b173976c23e4701aef82d695f6a6046d060e2af056e3cc6a1cbab75d891451fe1797399aab20ae4d375b807d04736eaa2ef734f1928108d22e846b22dd5",
+      "size": 3166
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-parent/0.13.0/jgit-storage-hibernate-parent-0.13.0.pom",
+      "sha1": "48527d894c2c28612d0bc42c0d59454db168f8a8",
+      "sha256": "6a9ffbbc8b8ba038dab9af1a9de6a0e63e7001d07b1e37c19b67ac4c0c1dd431",
+      "sha512": "cc4d184ca08748b068ebadaf9104fcd823de6f953fb567df816e4579a234a8f1f081e406b4ba0eebda221e3ca666334d5a620a769af47778266c973468c4e7d8",
+      "size": 27466
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-search/0.13.0/jgit-storage-hibernate-search-0.13.0-javadoc.jar",
+      "sha1": "22cac426a915f8b2032f8145808de4ed69fefa4a",
+      "sha256": "fa50738c3f7963bae00059af928bf9dbb23f5564cb7b20c62fe678ab35464a79",
+      "sha512": "da38bbb852fa14f7119a86ea482d9d232fe9b236c710887add376e3addca3662000a76f0b9d6a595401bd07a477d6609a4277eda742ec99b0e72a781d0abc1df",
+      "size": 324763
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-search/0.13.0/jgit-storage-hibernate-search-0.13.0-sources.jar",
+      "sha1": "20aac4caec7faf47f95275c1cc11d094a2f0c200",
+      "sha256": "fcf752593dd36a02b5c0efa99abdfa8d663156cb0cc8062cc8859ee514ea6b10",
+      "sha512": "5435e9c85c50e7bcaa3eca9df8d37048313a63c9d76fd0783556c23e8c5fea4b96c4431616e7b7ea6463bed4692008f95a80be5541cfbd2a608a0923616a4c61",
+      "size": 58529
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-search/0.13.0/jgit-storage-hibernate-search-0.13.0.jar",
+      "sha1": "cfa50029551fc3571ee69d19f981077c42a14b23",
+      "sha256": "189065a69538087f8f74a06ad48c865fcd157ae602dbace1fafe591dca50f904",
+      "sha512": "99bb9591043c631bac5bfe2f0dad6863fb5ef8a7639b1b126ebb4ee158987fa1b859ba10f0211d227f4487c258e9a87310e3c2e2cbd6b1e0bb701985d04283de",
+      "size": 103894
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-search/0.13.0/jgit-storage-hibernate-search-0.13.0.pom",
+      "sha1": "46f61785afbd0ff78ac6e945132a9bc0069db36d",
+      "sha256": "86efebf53ed9511b1dd7f7182d04c998db39fab03a1df856133f843cd359e479",
+      "sha512": "5c08e935c237a14336e4bb94e12198a8ceaede80e3c9d0e4d67bf82353144b086fba0eeece2b479636517a7a76b13c48cb3bf946f1e595e7ccd4a46862f49f6c",
+      "size": 5264
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-security/0.13.0/jgit-storage-hibernate-security-0.13.0-javadoc.jar",
+      "sha1": "d7dcd0bc82b3c047823db88ac139702b2959010b",
+      "sha256": "f102d7c81e2a5c05e219e797ebd2ace92aa12e0b6ef8039b0483381c3b744d98",
+      "sha512": "643ea4552a36195a5a3687e84987386f8d1618f152e489a2a1497c17f7aeb02f4963fc60550c01bea31af736cdece9975b550e13e51e748b3a7389e81dde0f71",
+      "size": 628452
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-security/0.13.0/jgit-storage-hibernate-security-0.13.0-sources.jar",
+      "sha1": "6126f51d7e9ce78f6c0244beea3e84e2b0e8a797",
+      "sha256": "59f764afa6987c21698069eb174c544b5936b52e3c50fc2330799c8af61b8632",
+      "sha512": "37148c7cd4874e291369691700028e1c5892531564423412662d3b415ba2fd304404790911bce28449ccbdb128d7862a6d31285b0619029b35ab17ec07c3356b",
+      "size": 123923
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-security/0.13.0/jgit-storage-hibernate-security-0.13.0.jar",
+      "sha1": "1cc8812a4b192edda8ead028d9fc070dcfbdfbbf",
+      "sha256": "d015bb198d1d2a988169bb24b70617b6f2dc9b56daaba25574f0a77b9505d086",
+      "sha512": "71bca090bc57a9d37d51adca74ce8e1840bc80be20f62e0c76b7c6435e89fab967228e3a644aa30d2de3a521b9df6ea2018b239ef86b0dd647ad8afcd905ee5d",
+      "size": 201276
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-security/0.13.0/jgit-storage-hibernate-security-0.13.0.pom",
+      "sha1": "366b8c042467320026258dc52197d90659a5fce9",
+      "sha256": "6a7d72eb49b7c2dfca492467f32817dbc2e73d5edb101507118381f860bc420f",
+      "sha512": "9d485d869c20151713a9c70276d62c9c772035ba0f0167d5e9535a11a69940badc21d0280d022363464df10b6b44a48da1e1681191d2e7848968a96cdf2858c1",
+      "size": 5018
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-smart-http/0.13.0/jgit-storage-hibernate-smart-http-0.13.0-javadoc.jar",
+      "sha1": "558743dbb3e3d651c921db0e6fe98be88db0cc45",
+      "sha256": "1d6fbde8adf9906c3898277701a778f643b9f9f45919c00109084bb7e432f6ec",
+      "sha512": "92263ccd71c047294f145d7779b9dcffdb248de628643d7f727c631be1787e812794bdb5e48c48f8ec79e679b0f7015da9dceaf525a562e2938572ad36caa48c",
+      "size": 224517
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-smart-http/0.13.0/jgit-storage-hibernate-smart-http-0.13.0-sources.jar",
+      "sha1": "a09319e834c1392e29536cb4901c1e65c8819fc9",
+      "sha256": "6232e53d0fb85841c24ca9940fa121d06e47f1914d30b4a71092699e6a551218",
+      "sha512": "35d15d4dc1abedb70df20bb2b3d684388726db309caa5c8654d2d022d1c2dba7d324ff12a19f8df99d52ba5f9110cf5c65f97bdcd8b4f68943755593e579c11b",
+      "size": 32116
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-smart-http/0.13.0/jgit-storage-hibernate-smart-http-0.13.0.jar",
+      "sha1": "f2f8de4d8e071c371ab608b1ddf0352c0d6e6213",
+      "sha256": "15c79aa15aa6b35b77cdffc8641439619bcdd2a1d9d968bdfd2e4850d4bc8b83",
+      "sha512": "fff3d354c91ccb70c42f4ba4335709a3a6a6ccac0f12658db3711106d35fba40c5a5ae650b81bff3e4d85e3ffa9e7369b3bd96eb482bdcc8ca4abc1540e61ef0",
+      "size": 50906
+    },
+    {
+      "path": "io/github/carstenartur/jgit-storage-hibernate-smart-http/0.13.0/jgit-storage-hibernate-smart-http-0.13.0.pom",
+      "sha1": "c3db022c48dcfae8bf7aa2649ca7272b5d30b65b",
+      "sha256": "c5fab409717f486d60ca62fd84990ad5cfbe206683ba24edd2ea6d6e156881f3",
+      "sha512": "cb0b6e38a22af6d886349b1c34cf397929232278fab97415ebb7f6ea0be62446f9cd268e407fddd8532d9ef7b9c1f150d88e6c784d8f4a3a4440c0dffdd17b5b",
+      "size": 3526
+    },
+    {
+      "path": "io/github/carstenartur/lucene-storage-hibernate-search/0.13.0/lucene-storage-hibernate-search-0.13.0-javadoc.jar",
+      "sha1": "4df804e3d4cd59f79a1dee4743568174066c91fc",
+      "sha256": "c0c0d4e3909a507cdd68f72fafd000bcdb869014ae8f69c7cd8986c6538bde40",
+      "sha512": "9de60de747c9c039fd305e3b07af74533ecab1478184545991d780362900edda61245767a53ed11d989cf6bc533317f9ba604ffda68a38a490da5fe3c49866d7",
+      "size": 107142
+    },
+    {
+      "path": "io/github/carstenartur/lucene-storage-hibernate-search/0.13.0/lucene-storage-hibernate-search-0.13.0-sources.jar",
+      "sha1": "47970988d01629fb3c2ba250eb5cc04126853e3b",
+      "sha256": "cf65249a9680fcf610b5d4d1ce591f25f043dc4fefa566eac1ce0e9917d114dc",
+      "sha512": "bc6777a58f23ac9ff78aad25d6f4aebaa780b324bb48b9d9f5233ea94c6457da6599daf42d8f6cb5b484c6f7b52a6a87b7d480ce42548d7914080ca5751e8402",
+      "size": 4795
+    },
+    {
+      "path": "io/github/carstenartur/lucene-storage-hibernate-search/0.13.0/lucene-storage-hibernate-search-0.13.0.jar",
+      "sha1": "00e835d76e756ca73a3440a9e410cfc383696cfa",
+      "sha256": "69ca284d7caf27cb0c7f600dad425a8709d0947e1d8cf6e789867247d4d53a4e",
+      "sha512": "ce3bbe1ca179c7898b0c280d10c5412bb2b2b020e3192e850a1041651f7153d8528049f6a81a560bbc00e5fe2993d825eadd132a83ae1154c99ed40131ad75ce",
+      "size": 6471
+    },
+    {
+      "path": "io/github/carstenartur/lucene-storage-hibernate-search/0.13.0/lucene-storage-hibernate-search-0.13.0.pom",
+      "sha1": "af0519f32a6326015e020af529323167a0839ce2",
+      "sha256": "23bb1568a72eefdab7779ea52bda6eb33a5fb73aeb38346cd3b847b332560d23",
+      "sha512": "a0d5dbef5805296741d0fdf296672621f1808c4e8e94089644112fb46696acecfb145690d1b91898b9eeb7044c7009514fd7dd975b08db78a36588c4dc63f531",
+      "size": 2459
+    },
+    {
+      "path": "io/github/carstenartur/lucene-storage-hibernate/0.13.0/lucene-storage-hibernate-0.13.0-javadoc.jar",
+      "sha1": "96748129e79bc716623a2ec1c9f2194bc8490f5e",
+      "sha256": "0e9245ed178ea01e499b07bc5c1eeea0f2b886729cec22d64c3f12cf126310f8",
+      "sha512": "309fe15170c0ca83587171d683f23c1220edfa26bf3b678c3d158cb6fb421a978d6aa30d7591ccb4c2cdc919e3b4f53143a0aa0e759bb5d3edbc867effe91bf4",
+      "size": 124486
+    },
+    {
+      "path": "io/github/carstenartur/lucene-storage-hibernate/0.13.0/lucene-storage-hibernate-0.13.0-sources.jar",
+      "sha1": "0928761c9484360d5aa9a992ebdb226d264f403b",
+      "sha256": "1b936b83e6dc0bbbcdfb60f3e6d2875a07bf2623458ed7cc1406bd9a2908dcd1",
+      "sha512": "858b0b714c1b04b66d9094302957415af46f2aa64acbccd9d0aeca5a358f6e1a4c0e064534c83697aa10b9cc73c5e7335cc210aaf4872830e3bc3d0ee270028b",
+      "size": 28197
+    },
+    {
+      "path": "io/github/carstenartur/lucene-storage-hibernate/0.13.0/lucene-storage-hibernate-0.13.0.jar",
+      "sha1": "2849e3003e3bfae5185984ad7b98e59a6238781a",
+      "sha256": "3228746e03840fb517ea8fcb2e695398468da220630f71ebd481dc0dcf5c87a0",
+      "sha512": "3dc238a3a422ad98279d1cfff0e5e297d220fc226776c698febd6f30e10f369c83643a67a078199c273f85fbe4d9e9d7289b1f756029a53952e3ca3668e4ad93",
+      "size": 47454
+    },
+    {
+      "path": "io/github/carstenartur/lucene-storage-hibernate/0.13.0/lucene-storage-hibernate-0.13.0.pom",
+      "sha1": "6b5bf20355b41913f6d6a86dc7f0c3d7fc27e619",
+      "sha256": "edce325a21846d5b634d96023ca880ce37cba3b7e7badda240805a71326cc90c",
+      "sha512": "9d4724cf9a19bf96bb2c280d40055881e65487f982f2e8216e3686c7bc3311d1cebbad28dea237e35bfb8708c71f1899e70e7d2829fd7f8a0105d0da1308bc64",
+      "size": 3972
+    }
+  ],
+  "groupId": "io.github.carstenartur",
+  "removedVolatileFiles": [
+    "io/github/carstenartur/jgit-storage-hibernate-architecture/0.13.0/jgit-storage-hibernate-architecture-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-architecture/0.13.0/jgit-storage-hibernate-architecture-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-architecture/0.13.0/jgit-storage-hibernate-architecture-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-architecture/0.13.0/jgit-storage-hibernate-architecture-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-architecture/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-benchmarks/0.13.0/jgit-storage-hibernate-benchmarks-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-benchmarks/0.13.0/jgit-storage-hibernate-benchmarks-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-benchmarks/0.13.0/jgit-storage-hibernate-benchmarks-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-benchmarks/0.13.0/jgit-storage-hibernate-benchmarks-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-benchmarks/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-bom/0.13.0/jgit-storage-hibernate-bom-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-bom/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-core/0.13.0/jgit-storage-hibernate-core-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-core/0.13.0/jgit-storage-hibernate-core-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-core/0.13.0/jgit-storage-hibernate-core-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-core/0.13.0/jgit-storage-hibernate-core-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-core/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-java-analysis/0.13.0/jgit-storage-hibernate-java-analysis-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-java-analysis/0.13.0/jgit-storage-hibernate-java-analysis-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-java-analysis/0.13.0/jgit-storage-hibernate-java-analysis-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-java-analysis/0.13.0/jgit-storage-hibernate-java-analysis-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-java-analysis/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-parent/0.13.0/jgit-storage-hibernate-parent-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-parent/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-search/0.13.0/jgit-storage-hibernate-search-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-search/0.13.0/jgit-storage-hibernate-search-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-search/0.13.0/jgit-storage-hibernate-search-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-search/0.13.0/jgit-storage-hibernate-search-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-search/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-security/0.13.0/jgit-storage-hibernate-security-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-security/0.13.0/jgit-storage-hibernate-security-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-security/0.13.0/jgit-storage-hibernate-security-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-security/0.13.0/jgit-storage-hibernate-security-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-security/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-server/0.13.0/jgit-storage-hibernate-server-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-server/0.13.0/jgit-storage-hibernate-server-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-server/0.13.0/jgit-storage-hibernate-server-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-server/0.13.0/jgit-storage-hibernate-server-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-server/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-smart-http/0.13.0/jgit-storage-hibernate-smart-http-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-smart-http/0.13.0/jgit-storage-hibernate-smart-http-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-smart-http/0.13.0/jgit-storage-hibernate-smart-http-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-smart-http/0.13.0/jgit-storage-hibernate-smart-http-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-smart-http/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-autoconfigure/0.13.0/jgit-storage-hibernate-spring-boot-autoconfigure-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-autoconfigure/0.13.0/jgit-storage-hibernate-spring-boot-autoconfigure-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-autoconfigure/0.13.0/jgit-storage-hibernate-spring-boot-autoconfigure-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-autoconfigure/0.13.0/jgit-storage-hibernate-spring-boot-autoconfigure-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-autoconfigure/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-starter/0.13.0/jgit-storage-hibernate-spring-boot-starter-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-starter/0.13.0/jgit-storage-hibernate-spring-boot-starter-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-starter/0.13.0/jgit-storage-hibernate-spring-boot-starter-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-starter/0.13.0/jgit-storage-hibernate-spring-boot-starter-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-spring-boot-starter/maven-metadata.xml.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-testcontainers/0.13.0/jgit-storage-hibernate-testcontainers-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-testcontainers/0.13.0/jgit-storage-hibernate-testcontainers-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-testcontainers/0.13.0/jgit-storage-hibernate-testcontainers-0.13.0.jar.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-testcontainers/0.13.0/jgit-storage-hibernate-testcontainers-0.13.0.pom.md5",
+    "io/github/carstenartur/jgit-storage-hibernate-testcontainers/maven-metadata.xml.md5",
+    "io/github/carstenartur/lucene-storage-hibernate-search/0.13.0/lucene-storage-hibernate-search-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/lucene-storage-hibernate-search/0.13.0/lucene-storage-hibernate-search-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/lucene-storage-hibernate-search/0.13.0/lucene-storage-hibernate-search-0.13.0.jar.md5",
+    "io/github/carstenartur/lucene-storage-hibernate-search/0.13.0/lucene-storage-hibernate-search-0.13.0.pom.md5",
+    "io/github/carstenartur/lucene-storage-hibernate-search/maven-metadata.xml.md5",
+    "io/github/carstenartur/lucene-storage-hibernate/0.13.0/lucene-storage-hibernate-0.13.0-javadoc.jar.md5",
+    "io/github/carstenartur/lucene-storage-hibernate/0.13.0/lucene-storage-hibernate-0.13.0-sources.jar.md5",
+    "io/github/carstenartur/lucene-storage-hibernate/0.13.0/lucene-storage-hibernate-0.13.0.jar.md5",
+    "io/github/carstenartur/lucene-storage-hibernate/0.13.0/lucene-storage-hibernate-0.13.0.pom.md5",
+    "io/github/carstenartur/lucene-storage-hibernate/maven-metadata.xml.md5"
+  ],
+  "schemaVersion": 1,
+  "version": "0.13.0"
+}
