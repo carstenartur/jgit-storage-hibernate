@@ -15,7 +15,7 @@ The current source version requires Java 25 through its Java Analysis dependency
 <dependency>
   <groupId>io.github.carstenartur</groupId>
   <artifactId>jgit-storage-hibernate-architecture</artifactId>
-  <version>0.12.2</version>
+  <version>0.13.0</version>
 </dependency>
 ```
 
