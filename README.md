@@ -9,44 +9,63 @@
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21210131.svg)](https://doi.org/10.5281/zenodo.21210131)
 
-## Git history as indexed application knowledge
+[Project homepage](https://carstenartur.github.io/jgit-storage-hibernate/) · [Embed in Java](#five-minute-production-setup) · [Run with PostgreSQL](#run-the-published-git-server-image) · [Benchmark dashboard](https://carstenartur.github.io/jgit-storage-hibernate/dev/bench/) · [Releases](https://github.com/carstenartur/jgit-storage-hibernate/releases)
 
-`jgit-storage-hibernate` gives Java applications database-backed Git repositories and queryable history. Keep workflow definitions under Git version control, answer repeated audit questions, or analyze Java and architecture changes across revisions.
+<a id="git-history-as-indexed-application-knowledge"></a>
 
-JGit remains the authoritative engine for Git objects, commits, trees, refs, revision walking and repository operations. Core adds Hibernate-backed storage and transaction-safe pack/ref publication. Search adds persistent structured history queries and Lucene full-text search. Java Analysis and Architecture provide semantic in-memory APIs; their module-owned database persistence is still incubating.
+<a id="store-git-repositories-in-postgresql-with-jgit-and-hibernate"></a>
 
-The documented release line is **0.12.2**. It publishes optional principal-bound Security and secured JGit Smart HTTP capabilities while keeping users, credentials, ACL persistence and Servlet/JGit HTTP dependencies outside Core.
+## Store Git repositories in relational databases with JGit and Hibernate
+
+**Give your application data a Git history without managing a separate `.git` directory for each repository.** Embed JGit in your Java application and use familiar commits, branches and merges to version workflows, policies or models.
+
+Use the same JGit repository API with **PostgreSQL, Microsoft SQL Server, Oracle, HSQLDB or H2**. Core, Search and Security each ship database-specific Flyway migrations and have integration tests for all five databases. Check the [database support matrix](docs/consuming.md#supported-databases-and-operating-model) for tested versions, installation requirements and Spring Boot limitations.
+
+Prefer a standalone Git remote? The published Docker image runs a Git server over HTTP and requires PostgreSQL.
+
+For example, a purchasing team changes its approval policy. [Which revision first required a second approver?](#version-application-data-with-git) JGit can read the original version by commit ID. For frequent audit queries, the optional Search module indexes history by author, date, path and text. The index is rebuildable from Git.
+
+<a id="what-postgresql-stores"></a>
+
+### How Git data is stored
+
+- **Repository data.** Core writes pack data in chunks. Readers see a pack only after publication. A normal JGit ref update and its reflog entry commit together in a repository-scoped transaction.
+- **Search data, if enabled.** The relational history tables and optional [database-backed Lucene directory](lucene-storage-hibernate/README.md) let applications query past changes without walking the entire history each time. Indexing and application writes have [separate transaction boundaries](#transaction-safe-database-publication).
+
+Core works independently of the optional Security and Smart HTTP modules.
 
 ## Choose your starting point
 
 | You want to... | Start here |
 |---|---|
-| Embed Git in a Java application | Use Core's public facade and normal JGit APIs. Follow the [library setup](#five-minute-production-setup) and [consumer guide](docs/consuming.md). |
-| Run a Git Smart HTTP endpoint | Use the published PostgreSQL-backed server image. Follow the [server quick start](#run-the-published-git-server-image) and [standalone server guide](jgit-storage-hibernate-server/README.md). |
+| Embed Git in a Java application | [Add Core from Maven Central](#five-minute-production-setup), apply the schema migration and open a JGit `Repository` with your Hibernate session factory. See the [consumer guide](docs/consuming.md). |
+| Try a PostgreSQL-backed Git remote | [Start the published server with Docker Compose](#run-the-published-git-server-image), then [create and clone a repository](jgit-storage-hibernate-server/README.md#run-the-published-release). Use Smart HTTP with Git, JGit or your IDE. |
+| Evaluate the cost of indexing | Compare [the same query on three storage and search paths](#measured-crossover-for-repeated-history-queries), including the index build cost. Explore the [JMH history](https://carstenartur.github.io/jgit-storage-hibernate/dev/bench/). |
 | Persist a Lucene index in the same relational database | Register the [Hibernate Directory mappings](lucene-storage-hibernate/README.md) with an existing Hibernate ORM factory or configure the [Hibernate Search adapter](lucene-storage-hibernate-search/README.md). New Spring Boot history indexes use the database by default. [Keep a filesystem index or disable caching](lucene-storage-hibernate-search/README.md#spring-boot-history-search). |
 | Analyze repository history, source or architecture | Use [Search](jgit-storage-hibernate-search/README.md) for persistent history queries, [Java Analysis](jgit-storage-hibernate-java-analysis/README.md) for source and symbol history, or [Architecture](jgit-storage-hibernate-architecture/README.md) for versioned rules and drift reports. |
 
 ## Existing application integrations
 
-Three applications maintained by the same author use the library in their own workflows:
+Three open-source projects by the same maintainer exercise the library in different ways.
 
-- [Audio Analyzer](https://github.com/carstenartur/audio-analyzer) keeps Git-backed checkpoints for collaborative DSP workflows.
-- [Taxonomy](https://github.com/carstenartur/Taxonomy) versions architecture DSL checkpoints in database-backed repositories for personal and shared workspaces.
+- [Taxonomy](https://github.com/carstenartur/Taxonomy/blob/main/docs/en/JGIT_STORAGE_HIBERNATE.md) stores architecture models and user preferences in separate logical Git repositories sharing database tables. Taxonomy interprets and merges the models. Core persists their history.
+- [Audio Analyzer](https://github.com/carstenartur/audio-analyzer) saves checkpoints of collaborative signal-processing workflows so collaborators can revisit earlier versions.
 - [Sandbox](https://github.com/carstenartur/sandbox) embeds storage through an OSGi bridge and exposes history search and Java analysis in its server.
 
-Each application owns an executable compatibility contract. The [consumer matrix and validation guide](docs/consumer-compatibility.md#pinned-consumers) records the selected modules and scope; the [pinned descriptor](.github/consumer-compatibility.json) identifies the exact consumer revisions and contract scripts. [Compatibility workflow results](https://github.com/carstenartur/jgit-storage-hibernate/actions/workflows/consumer-compatibility.yml) retain baseline/candidate results, dependency evidence and test reports for the exercised application paths and module combinations.
+Each project supplies its own [compatibility tests](docs/consumer-compatibility.md#pinned-consumers). The [workflow](https://github.com/carstenartur/jgit-storage-hibernate/actions/workflows/consumer-compatibility.yml) compares released and candidate dependencies against [pinned application revisions](.github/consumer-compatibility.json).
 
 ## Version application data with Git
 
-Consider a purchasing service that publishes approval workflows:
+A purchasing service publishes a new revision of `workflows/purchase-approval.yaml`.
 
-```yaml
-id: purchase-approval
-approvalLimit: 10000
-approvalMode: dualcontrol
+```diff
+ id: purchase-approval
+ approvalLimit: 10000
+-approvalMode: manager
++approvalMode: dualcontrol
 ```
 
-Each published definition can be addressed by its Git commit ID. Competing changes can live on branches and be merged through normal JGit APIs, while the repository stays inside the application's database operational boundary. A support screen can then ask when dual control was introduced or which versions changed `purchase-approval.yaml`.
+The service commits the change with JGit and updates `main` only if the previous commit still matches. After indexing, a support engineer can search for `dualcontrol`, open the matching commit and compare it with its parent. The two versions show that the approval rule changed while the limit stayed the same.
 
 The [versioned approval workflow use case](docs/use-cases/versioned-approval-workflows.md) shows the complete application flow. Its executable [publication and history-query test](jgit-storage-hibernate-search/src/test/java/io/github/carstenartur/jgit/storage/hibernate/search/VersionedApprovalWorkflowUseCaseTest.java) verifies the final `main` ref and the indexed workflow-history matches.
 
@@ -184,7 +203,7 @@ A released multi-architecture image is available for users who need a runnable P
 Smart HTTP endpoint rather than a Java library integration:
 
 ```text
-ghcr.io/carstenartur/jgit-storage-hibernate-server:0.12.2
+ghcr.io/carstenartur/jgit-storage-hibernate-server:0.13.0
 ```
 
 The image does not contain its own PostgreSQL server or the host-side Compose configuration. The
@@ -220,7 +239,7 @@ quick start, compatibility matrix, source-build override, digest pinning and pro
 
 ## Five-minute production setup
 
-The documented release line is **0.12.2**. This PostgreSQL walkthrough uses JDK 25. See the [Java 25 and JGit 8 upgrade notes](docs/consuming.md#java-runtime-and-build-requirements) before updating from the 0.12 line. See the [database support matrix](docs/consuming.md#supported-databases-and-operating-model) for all supported backends, tested release versions and the Spring Boot and server-image boundaries.
+The documented release line is **0.13.0**. This PostgreSQL walkthrough uses JDK 25. See the [Java 25 and JGit 8 upgrade notes](docs/consuming.md#java-runtime-and-build-requirements) before updating from the 0.12 line. See the [database support matrix](docs/consuming.md#supported-databases-and-operating-model) for all supported backends, tested release versions and the Spring Boot and server-image boundaries.
 
 ### 1. Add the Core dependency from Maven Central
 
@@ -230,7 +249,7 @@ Maven resolves this release from Central by default. Add the following dependenc
 <dependency>
   <groupId>io.github.carstenartur</groupId>
   <artifactId>jgit-storage-hibernate-core</artifactId>
-  <version>0.12.2</version>
+  <version>0.13.0</version>
 </dependency>
 ```
 

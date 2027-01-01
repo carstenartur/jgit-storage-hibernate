@@ -7,14 +7,14 @@
 
   <!-- Independent of the reactor. Reproduce the article against the published release. -->
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
+    <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <dependencies>
     <dependency>
       <groupId>io.github.carstenartur</groupId>
       <artifactId>jgit-storage-hibernate-search</artifactId>
-      <version>0.12.2</version>
+      <version>0.13.0</version>
       <scope>test</scope>
     </dependency>
     <dependency>

@@ -1,12 +1,12 @@
 # Search a purchase policy across three Git commits
 
-Run this standalone example from the directory containing this README with JDK 21 and Maven 3.9.x.
+Run this standalone example from the directory containing this README with JDK 25 and Maven 3.9.x.
 
 ```sh
 mvn test
 ```
 
-The POM targets the published Core and Search 0.12.2 artifacts. It runs independently of the Java 25 reactor. Maven resolves JGit 7.8.1.202611041320-r, Hibernate ORM 7.4.14.Final, Hibernate Search 8.4.1.Final, Lucene 9.12.3, H2 2.5.252 and JUnit Jupiter 6.1.3. To inspect the versions locally, run `mvn dependency:tree`. No database server or Docker installation is needed.
+The POM targets the published Core and Search 0.13.0 artifacts. It runs independently of the Java 25 reactor. To inspect the versions locally, run `mvn dependency:tree`. No database server or Docker installation is needed.
 
 [PolicyRepository](src/test/java/example/PolicyRepository.java) uses a fresh in-memory H2 database, synchronous indexing and a local heap Lucene directory for each test. It builds a separate tree for each directory and runs JGit's `ObjectChecker` on every tree before insertion. The [older test helper in v0.12.2](https://github.com/carstenartur/jgit-storage-hibernate/blob/v0.12.2/jgit-storage-hibernate-search/src/test/java/io/github/carstenartur/jgit/storage/hibernate/search/VersionedApprovalWorkflowUseCaseTest.java#L105-L127) put a slash in a single tree entry.
 
