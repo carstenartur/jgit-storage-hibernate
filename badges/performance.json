@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "JMH",
-  "message": "publishToDifferentRepositories 458.71 ops/s",
+  "message": "publishToDifferentRepositories 432.58 ops/s",
   "color": "brightgreen"
 }
