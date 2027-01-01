@@ -1,0 +1,15 @@
+captured-at=2027-01-01T10:36:10.621187887Z
+search-after=false
+java=25.0.5.1+2-LTS
+hibernate=7.4.18.Final
+hibernate-search=8.4.2.Final
+lucene=9.12.3
+documents=1000000
+chunk-size=16384
+maximum-heap-bytes=805306368
+measurement=HotSpot DiagnosticCommand.gcClassHistogram; -all omitted
+retained-hit-budget=unset
+entity-loads=0
+prepared-statements=0
+sessions-opened=3908
+sessions-closed=3908

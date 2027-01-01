@@ -1,5 +1,8 @@
 # Ranked export and pack publication on JGit 8.0
 
+The [larger follow-up](follow-up/README.md) covers a million ranked hits, 32 MiB
+windows for 512 MiB publications and paired writes to a shared repository.
+
 Local diagnostics on 1 January 2027 used the production code from
 [8c01892](https://github.com/carstenartur/jgit-storage-hibernate/commit/8c018925bf4d4c5683434257c9b434a4f06bb6ff),
 JGit 8.0.0.202612020050-r, Zulu OpenJDK 25.0.5.1, Hibernate ORM 7.4.18.Final

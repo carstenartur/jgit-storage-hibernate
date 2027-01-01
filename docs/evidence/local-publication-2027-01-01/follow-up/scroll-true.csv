@@ -1,0 +1,10 @@
+phase,consumed_rows,live_field_docs,field_doc_shallow_bytes,score_doc_array_shallow_bytes
+before_open,0,0,0,0
+chunk_1,16384,16384,524288,65584
+chunk_2,32768,16384,524288,65584
+chunk_4,65536,16384,524288,65584
+chunk_8,131072,16384,524288,65584
+chunk_16,262144,16384,524288,65584
+chunk_32,524288,16384,524288,65584
+chunk_62,1000000,576,18432,2352
+after_close,1000000,0,0,32
