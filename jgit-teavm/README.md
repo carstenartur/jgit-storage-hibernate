@@ -17,7 +17,7 @@ A preinstalled browser can be selected with CHROME instead of downloading one.
 
 ```sh
 cd jgit-teavm
-npm install
+npm ci --ignore-scripts
 npx playwright install chromium
 cd ..
 mvn -Dteavm -pl jgit-teavm clean verify -Druntime=browser
