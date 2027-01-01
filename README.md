@@ -186,6 +186,7 @@ Security and Smart HTTP have been published artifacts since `0.11.0`. The [datab
 
 | Module | Choose it when... | Persistence/runtime contract |
 |---|---|---|
+| [`jgit-teavm`](jgit-teavm/README.md) | Experiment with JGit in JavaScript using the optional `teavm` profile. | Block-backed OPFS DFS with branches and tags, plus IndexedDB or OPFS snapshots. No Hibernate dependency or published artifact. |
 | `jgit-storage-hibernate-core` | You need database-backed Git semantics and transaction-safe repository publication. | Versioned Flyway migrations for the supported databases |
 | `jgit-storage-hibernate-security` | You need principals/groups, repository/ref ACLs, local credentials or tokens, revocation and durable authorization/identity audit. | Own Flyway migrations for the supported databases; principal-bound direct-JGit enforcement |
 | `jgit-storage-hibernate-smart-http` | You expose authenticated clone, fetch and push through JGit Smart HTTP. | No schema; optional Servlet/JGit HTTP adapter over Core's final ref checks |
