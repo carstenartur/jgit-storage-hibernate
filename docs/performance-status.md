@@ -475,6 +475,7 @@ distinguishes that future research from an unmet original acceptance condition;
 retaining a safe default is a valid outcome of a tuning experiment.
 
 The [JGit 8.0 local diagnostics](evidence/local-publication-2027-01-01/README.md) cover ranked exports, concurrent rollback and independent publication.
+The [follow-up controls](evidence/local-publication-2027-01-01/controls/README.md) check early close, rotated publication order and independent writers.
 
 | Issue area | Completed | Remaining |
 |---|---|---|
