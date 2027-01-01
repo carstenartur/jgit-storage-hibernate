@@ -111,3 +111,38 @@ Maven-resolved graph. All four jobs succeeded and reproduced the growing hit
 state. The [diagnostic workflow](../../.github/workflows/search-ranked-scroll-memory.yml)
 can be dispatched manually; it deliberately omits the optional hit budget and
 requires complete traversal, valid evidence and privacy checks before upload.
+
+## Compare a fixed reader with the released scroll
+
+Run from the reproducer directory with JDK 25. Each invocation uses a fresh JVM.
+The final argument enforces the candidate's live FieldDoc budget.
+
+```sh
+mvn -B -Dhibernate-search.version=8.4.2.Final -Dhibernate.version=7.4.18.Final \
+  compile dependency:build-classpath -Dmdep.outputFile=target/classpath
+for count in 8192 65536; do
+  for size in 128 512; do
+    for mode in false true; do
+      budget=
+      if [ "$mode" = true ]; then budget=$size; fi
+      java -Xms128m -Xmx768m -Dprobe.searchAfter=$mode \
+        -cp "target/classes:$(cat target/classpath)" \
+        io.github.carstenartur.reproducer.RankedScrollMemoryProbe \
+        "$count" "$size" "target/scroll-$count-$size-$mode" $budget || exit 1
+    done
+  done
+done
+```
+
+The optional path converts the fixture predicate and sort through the Lucene
+extension. It pins a reader, continues from the final hit on each page and
+reads the stored instant at full precision. A second session adds a matching
+document after the first page. A fresh query must see that document while the
+original reader must return exactly the initial ordered fixture.
+
+This control is restricted to this single-tenant, default-scoring fixture.
+The reader exposes all tenants, native predicate conversion omits session
+filters, and the stored field representation is backend-specific. Do not copy
+this path into a tenant-aware service. Each page reruns the query. The budget
+only applies to sampled live ranked hits, excluding the index itself. Full GC
+during sampling and the extra write preclude a throughput comparison.

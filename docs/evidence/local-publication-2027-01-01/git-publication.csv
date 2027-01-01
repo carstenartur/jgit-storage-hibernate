@@ -1,0 +1,4 @@
+sample,mode,payload_bytes,window_mib,read_bytes_per_second,publication_nanos,cpu_nanos,allocated_bytes,heap_peak_upper_bytes,retained_windows,prepersisted_packs,commit,blob
+1,SYNCHRONOUS,536871169,16,0,43131704768,39970000000,1648635240,494784960,1,1,aac62ee6a166c07cf7bd0fa1fcd1ee57fecec2f4,8801d4da4b7cad1a89aa5fadc8d28a0b8143a4ea
+1,VIRTUAL,536871169,16,0,45506669284,39050000000,1114821920,496278288,2,1,aac62ee6a166c07cf7bd0fa1fcd1ee57fecec2f4,8801d4da4b7cad1a89aa5fadc8d28a0b8143a4ea
+1,PLATFORM,536871169,16,0,46130947359,37210000000,1114001432,486018336,2,1,aac62ee6a166c07cf7bd0fa1fcd1ee57fecec2f4,8801d4da4b7cad1a89aa5fadc8d28a0b8143a4ea

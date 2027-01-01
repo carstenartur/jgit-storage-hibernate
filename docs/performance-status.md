@@ -474,6 +474,8 @@ Completed evaluations can leave deployment-specific qualification work. The tabl
 distinguishes that future research from an unmet original acceptance condition;
 retaining a safe default is a valid outcome of a tuning experiment.
 
+The [JGit 8.0 local diagnostics](evidence/local-publication-2027-01-01/README.md) cover ranked exports, concurrent rollback and independent publication.
+
 | Issue area | Completed | Remaining |
 |---|---|---|
 | [Adaptive direct/pre-persisted publication (#161)](https://github.com/carstenartur/jgit-storage-hibernate/issues/161) | Bounded opt-in selector, safety tests and [four historical paired cells](evidence/publication-paired-2026-11-08/README.md). The [JDK 25 comparison](evidence/open-performance-issues-2026-11-09.md#independent-publication-on-jdk-25) qualifies the independent 16-writer, 0-ms coordinate on released JGit 7.8.1. The [16 MiB comparison](operations/adaptive-pack-publication.md#independent-16-mib-publications-by-connection-pool) passed the −5% margin on both PostgreSQL pools with four independent writers and 20 ms added RTT. | The original JDK 21 cell is incomplete. The 128 MiB workload, other writer counts and RTT combinations, and broader runtime coverage remain open. |
