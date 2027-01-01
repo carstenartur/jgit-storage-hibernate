@@ -566,6 +566,11 @@
 
   <profiles>
     <profile>
+      <id>teavm</id>
+      <activation><property><name>teavm</name></property></activation>
+      <modules><module>jgit-teavm</module></modules>
+    </profile>
+    <profile>
       <id>eclipse-jgit-releases</id>
       <repositories>
         <repository>
