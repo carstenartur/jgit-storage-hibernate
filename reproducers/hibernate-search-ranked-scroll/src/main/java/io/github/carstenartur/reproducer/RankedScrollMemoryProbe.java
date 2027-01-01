@@ -15,10 +15,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 import javax.management.ObjectName;
+import org.apache.lucene.search.IndexSearcher;
+import org.apache.lucene.search.ScoreDoc;
 import org.hibernate.SessionFactory;
+import org.hibernate.search.backend.lucene.LuceneExtension;
+import org.hibernate.search.backend.lucene.search.spi.LuceneMigrationUtils;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.search.engine.backend.types.Projectable;
 import org.hibernate.search.engine.backend.types.Sortable;
@@ -57,7 +63,11 @@ public final class RankedScrollMemoryProbe {
       seed(factory, documents);
       snapshots.add(snapshot(output, "before_open", 0));
       // The method boundary releases the raw SearchScroll and its final result before after_close.
-      consume(factory, documents, chunkSize, output, snapshots);
+      if (Boolean.getBoolean("probe.searchAfter")) {
+        consumeFixedReader(factory, documents, chunkSize, output, snapshots);
+      } else {
+        consume(factory, documents, chunkSize, output, snapshots);
+      }
       snapshots.add(snapshot(output, "after_close", documents));
       var statistics = factory.getStatistics();
       if (statistics.getEntityLoadCount() != 0 || statistics.getPrepareStatementCount() != 0) {
@@ -79,6 +89,7 @@ public final class RankedScrollMemoryProbe {
     Files.writeString(
         output.resolve("environment.txt"),
         "captured-at=" + Instant.now() + "\n"
+            + "search-after=" + Boolean.getBoolean("probe.searchAfter") + "\n"
             + "java=" + Runtime.version() + "\n"
             + "hibernate=" + org.hibernate.Version.getVersionString() + "\n"
             + "hibernate-search=" + org.hibernate.search.engine.Version.versionString() + "\n"
@@ -125,6 +136,67 @@ public final class RankedScrollMemoryProbe {
           plan.addOrUpdate(new Document(ordinal));
         }
         plan.execute();
+      }
+    }
+  }
+
+  // Single-tenant fixture with default scoring only. A scope reader exposes all tenants.
+  private static void consumeFixedReader(
+      SessionFactory factory, int documents, int chunkSize, Path output, List<Snapshot> snapshots)
+      throws Exception {
+    try (var session = factory.openSession()) {
+      var search = Search.session(session);
+      var scope = search.scope(Document.class);
+      var predicate = scope.predicate().match().field("body").matching("needle").toPredicate();
+      var query = LuceneMigrationUtils.toLuceneQuery(predicate);
+      var sort = search.search(scope).extension(LuceneExtension.get()).where(predicate)
+          .sort(f -> f.composite().add(f.score())
+              .add(f.field("committerTime").desc()).add(f.field("objectId").asc()))
+          .toQuery().luceneSort();
+      try (var reader = scope.extension(LuceneExtension.get()).openIndexReader()) {
+        var searcher = new IndexSearcher(reader);
+        var stored = searcher.storedFields();
+        var fields = Set.of("objectId", "committerTime", "nullableAuthor");
+        var expected = new Expected(documents);
+        ScoreDoc after = null;
+        int chunks = 0;
+        while (true) {
+          var page = searcher.searchAfter(after, query, chunkSize, sort).scoreDocs;
+          if (page.length == 0) {
+            break;
+          }
+          if (page.length > chunkSize || expected.rows + page.length > documents) {
+            throw new AssertionError("Unexpected hit count");
+          }
+          for (var hit : page) {
+            var row = stored.document(hit.doc, fields);
+            expected.verify(Arrays.asList(row.get("objectId"),
+                Instant.parse(row.get("committerTime")), row.get("nullableAuthor")));
+          }
+          after = page[page.length - 1];
+          chunks++;
+          if (chunks == 1) {
+            // Publish a matching document on a different session after the snapshot was opened.
+            try (var writer = factory.openSession()) {
+              var plan = Search.session(writer).indexingPlan();
+              // Sort the new match after the continuation anchor, so a reopened reader would leak it.
+              var late = new Document(documents);
+              late.committerTime = BASE.minusSeconds(1);
+              plan.addOrUpdate(late);
+              plan.execute();
+            }
+            if (search.search(scope).where(predicate).fetchTotalHitCount() != documents + 1L) {
+              throw new AssertionError("Live index did not change");
+            }
+          }
+          if ((chunks & (chunks - 1)) == 0 || expected.rows == documents) {
+            snapshots.add(snapshot(output, "chunk_" + chunks, expected.rows));
+            java.lang.ref.Reference.reachabilityFence(page);
+          }
+        }
+        if (expected.rows != documents) {
+          throw new AssertionError("Expected " + documents + " rows, got " + expected.rows);
+        }
       }
     }
   }

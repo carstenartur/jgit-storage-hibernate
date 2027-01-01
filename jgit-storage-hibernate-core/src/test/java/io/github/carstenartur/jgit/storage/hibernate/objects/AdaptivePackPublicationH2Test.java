@@ -15,6 +15,7 @@ import io.github.carstenartur.jgit.storage.hibernate.config.HibernateSessionFact
 import io.github.carstenartur.jgit.storage.hibernate.config.HibernateStorageSettings;
 import io.github.carstenartur.jgit.storage.hibernate.repository.HibernateRepository;
 import io.github.carstenartur.jgit.storage.hibernate.transaction.HibernateTransactionContext;
+import io.github.carstenartur.jgit.storage.hibernate.transaction.PackPublicationPolicySnapshot.Path;
 import io.github.carstenartur.jgit.storage.hibernate.transaction.PackPublicationPolicySnapshot.Reason;
 import io.github.carstenartur.jgit.storage.hibernate.transaction.StorageOperationBreakdown;
 import io.github.carstenartur.jgit.storage.hibernate.transaction.StorageOperationKind;
@@ -55,7 +56,7 @@ class AdaptivePackPublicationH2Test {
   }
 
   @Test
-  void aHotRepositoryPublishesAnEligiblePackBelowTheSizeThreshold() throws Exception {
+  void aHotRepositoryReturnsToDirectPublicationAfterQuietWrites() throws Exception {
     String repositoryName = "contention-promotion";
     try (HibernateSessionFactoryProvider provider = provider(true);
         HibernateRepository writer =
@@ -84,6 +85,7 @@ class AdaptivePackPublicationH2Test {
         }
       }
 
+      var selectionBaseline = writer.getPackPublicationSelectionMetrics();
       StorageOperationBreakdown before = writer.getStorageOperationBreakdown();
       ObjectId blob;
       try (ObjectInserter inserter = writer.newObjectInserter()) {
@@ -100,6 +102,32 @@ class AdaptivePackPublicationH2Test {
           1, written.metrics(StorageOperationKind.PACK_PUBLICATION).transactionsCommitted());
       assertEquals(1, writer.getPackPublicationSelectionMetrics().prePersistedSelections());
       assertArrayEquals(payload, reader.open(blob, Constants.OBJ_BLOB).getBytes());
+
+      // Use distinct blobs so JGit cannot satisfy a later insertion from the first pack.
+      // Let actual uncontended commits cool the selector, without sleeps or synthetic clock jumps.
+      var random = new Random(161);
+      for (int index = 0; index < 12; index++) {
+        random.nextBytes(payload);
+        try (ObjectInserter inserter = writer.newObjectInserter()) {
+          blob = inserter.insert(Constants.OBJ_BLOB, payload);
+          inserter.flush();
+        }
+        try (var reopened = HibernateRepository.create(provider.getSessionFactory(), repositoryName)) {
+          assertArrayEquals(payload, reopened.open(blob, Constants.OBJ_BLOB).getBytes());
+        }
+      }
+      var selections = writer.getPackPublicationSelectionMetrics().minus(selectionBaseline);
+      assertEquals(13, selections.totalSelections());
+      assertEquals(Path.DIRECT,
+          writer.getPackPublicationPolicySnapshot().lastPath());
+      assertEquals(Reason.SIZE_THRESHOLD, writer.getPackPublicationPolicySnapshot().lastReason());
+      assertEquals(1024 * 1024L,
+          writer.getPackPublicationPolicySnapshot().effectiveThresholdBytes());
+      assertEquals(13, writer.getStorageOperationBreakdown().minus(before)
+          .metrics(StorageOperationKind.PACK_PUBLICATION).transactionsCommitted());
+      assertEquals(selections.prePersistedSelections(),
+          writer.getStorageOperationBreakdown().minus(before)
+              .metrics(StorageOperationKind.PACK_EXTENSION_WRITE).transactionsCommitted());
     }
   }
 
