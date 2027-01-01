@@ -40,7 +40,7 @@
       <execution>
         <phase>verify</phase><goals><goal>exec</goal></goals>
         <configuration>
-          <executable>node</executable><timeout>120000</timeout>
+          <executable>node</executable><timeout>300000</timeout>
           <arguments><argument>src/test/js/check.cjs</argument><argument>${runtime}</argument></arguments>
         </configuration>
       </execution></executions>

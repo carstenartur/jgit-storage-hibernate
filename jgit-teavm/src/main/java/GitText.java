@@ -67,4 +67,14 @@ public final class GitText {
         return Snapshots.read(data, back);
     }
     public static void main(String[] args) {}
+
+    @JSExport
+    public static String dfs(String identity, String catalog, String op, String ref, String source,
+                             String path, String text, String message, int seconds) throws IOException {
+        try (var repo = new OpfsRepository(identity,new OpfsRepository.Browser(),catalog)) {
+            var result = repo.execute(op,ref,source,path,text,message,seconds);
+            String next = repo.catalog();
+            return next.length() + ":" + next + result;
+        }
+    }
 }

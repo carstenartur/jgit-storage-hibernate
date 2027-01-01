@@ -27,7 +27,79 @@ The standalone equivalent is `mvn -f jgit-teavm/pom.xml clean verify -Druntime=b
 Use `-o` with a populated Maven cache. Tests need no remote Git service.
 Run the test phase as part of verify. It produces the JVM reference snapshot.
 
-## Using the outputs
+## Block-backed repository in OPFS
+
+Serve these three build outputs together in one directory on HTTPS or localhost.
+The worker imports GitText.js, so the main page only needs dfs.mjs.
+
+- `target/js/GitText.js`
+- `target/classes/dfs-worker.js`
+- `target/classes/dfs.mjs`
+
+For a new repository, in an ES module:
+
+```js
+import {openRepository} from './dfs.mjs';
+const repo = openRepository('design');
+const file = 'architecture.taxdsl';
+const base = await repo.commit('main', '', file, 'first draft', 'Start');
+await repo.branch('draft/a', 'refs/heads/main');
+await repo.tag('baseline', 'refs/heads/main');
+const next = await repo.commit('draft/a', base.value, file, 'revision', 'Edit');
+await repo.tag('review', 'refs/heads/draft/a', 'For review');
+console.log((await repo.read('refs/tags/review', file)).value);
+console.log((await repo.list()).value);
+```
+
+The example writes placeholder text. The storage layer has no DSL parser.
+Results include value, bytes (logical data file length) and metrics (pack/index
+I/O only). Commit returns the new ID. Pass the expected branch tip on every
+edit, with an empty string only for a new root. A stale write fails. The list
+contains full ref names and IDs separated by a space, one pair per line.
+Tags with a message are annotated. An existing tag cannot be moved via this API.
+Create branches from a full ref, including a tag. Use UTF-8 text files with
+flat ASCII names starting with a letter, digit or underscore.
+
+### Storage and failure model
+
+OpfsRepository extends JGit DfsRepository. Its DfsObjDatabase streams JGit
+PACK and INDEX bytes in chunks up to 64 KiB. A DfsRefDatabase stores direct
+branch and tag refs. An OPFS directory per key contains an append-only
+`objects` file and a JSON `manifest` with the published end, logical file
+extents, pack metadata and refs. Reads seek to relevant ranges through
+ReadableChannel. Creating a branch or lightweight tag updates metadata only.
+No Base64 snapshot or history reconstruction is involved.
+
+Each operation uses a new dedicated worker and an exclusive synchronous
+access handle. Calls from one openRepository instance queue. A concurrent
+writer from another instance or tab can fail to acquire the handle. Reopen
+and check the tip before retrying. Data is flushed before manifest replacement.
+The next open trims any tail beyond the published end. A truncated data file
+is rejected. This is a local trusted cache, without a power-loss guarantee,
+encryption, remote synchronization, multi-ref transactions or recovery from
+corrupt metadata. Keep a separate authoritative copy. Origin storage can be
+cleared. Isolate repositories by user and workspace and clear local data
+according to the application's retention policy.
+
+The module currently supports insertion packs only. There is no compaction,
+reflog, symbolic HEAD, transport, deletion or merge API for this store.
+The manifest grows with the number of packs and is read on each operation.
+A read materializes its selected text file. Per-request worker startup and
+the absence of a shared block cache favor explicit saves over per-keystroke
+commits. The older snapshot API below uses separate storage and has no
+automatic migration.
+
+### Verification
+
+The JVM suite reopens the same DFS implementation against temporary files,
+including a missing-index test. The browser suite uses real OPFS, closes
+Chromium, and launches it again on the same temporary profile. It checks
+diverging branches, both tag forms, preservation of a second file, every
+character of a 400,000-character document, stale updates, duplicate tags,
+invalid names, repository isolation, and simulated unpublished trailing bytes.
+The test logs byte counts without counting manifest I/O or the JS bundle.
+
+## Legacy snapshot API
 
 Serve target/js/GitText.js as a classic script and target/classes/storage.mjs
 as a module from the same secure origin (localhost works). The generated

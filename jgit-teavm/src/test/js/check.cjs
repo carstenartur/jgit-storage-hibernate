@@ -102,5 +102,5 @@ async function browserTest() {
     } finally { await browser.close(); }
 }
 if (process.argv[2] === 'browser') {
-    browserTest().catch(error => { console.error(error); process.exitCode = 1; });
+    browserTest().then(require("./dfs.cjs")).catch(error => { console.error(error); process.exitCode = 1; });
 }
